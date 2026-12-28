@@ -532,7 +532,47 @@
     const DEFAULT_USERS=[{id:"admin",name:"관리자",role:"admin",pin:"123401"},{id:"managerA",name:"매니저A",role:"admin",pin:"111101"},{id:"staff1",name:"스태프1",role:"staff",pin:"222201"},{id:"hall",name:"홀직원",role:"staff",pin:"333301"},{id:"viewer1",name:"보기용",role:"viewer",pin:"444401"}];
     let users=[], pinLockTimer=null;
     function loadUsers(){try{const raw=localStorage.getItem(USERS_STORAGE_KEY),p=raw?JSON.parse(raw):null;if(Array.isArray(p)&&p.length)users=p.filter((u)=>u&&u.id&&u.name&&/^\d{6}$/.test(String(u.pin||"")));}catch(e){}if(!users.length){users=DEFAULT_USERS.map((u)=>({...u}));saveUsers();}}
-    function saveUsers(){try{localStorage.setItem(USERS_STORAGE_KEY,JSON.stringify(users));}catch(e){}}
+        function saveUsers(){
+      try{localStorage.setItem(USERS_STORAGE_KEY,JSON.stringify(users));}catch(e){}
+      syncUsersToSupabase();
+    }
+
+    async function syncUsersToSupabase(deletedIds=[]){
+      if(!sb||!Array.isArray(users))return;
+      try{
+        if(users.length){
+          const payload=users.map((u)=>({
+            id:u.id,
+            name:u.name,
+            role:u.role,
+            pin:String(u.pin),
+            updated_at:new Date().toISOString()
+          }));
+          const {error}=await sb.from("app_users").upsert(payload,{onConflict:"id"});
+          if(error)console.error("app_users 저장 오류:",error.message);
+        }
+        if(Array.isArray(deletedIds)&&deletedIds.length){
+          const {error}=await sb.from("app_users").delete().in("id",deletedIds);
+          if(error)console.error("app_users 삭제 오류:",error.message);
+        }
+      }catch(e){console.error(e);}
+    }
+
+    async function loadUsersFromSupabase(){
+      if(!sb)return false;
+      try{
+        const {data,error}=await sb.from("app_users").select("id,name,role,pin").order("id",{ascending:true});
+        if(error){console.error("app_users 조회 오류:",error.message);return false;}
+        if(Array.isArray(data)&&data.length){
+          users=data.filter((u)=>u&&u.id&&u.name&&/^\d{6}$/.test(String(u.pin||"")));
+          try{localStorage.setItem(USERS_STORAGE_KEY,JSON.stringify(users));}catch(e){}
+          return true;
+        }
+        // DB가 비어 있으면 현재 로컬/기본 계정 목록을 최초 업로드
+        if(users.length)await syncUsersToSupabase();
+        return true;
+      }catch(e){console.error(e);return false;}
+    }
     function getPinLockState(){try{const d=JSON.parse(localStorage.getItem(PIN_LOCK_KEY)||"null");if(d&&typeof d==="object")return{fails:Number(d.fails||0),until:Number(d.until||0)};}catch(e){}return{fails:0,until:0};}
     function setPinLockState(obj){try{localStorage.setItem(PIN_LOCK_KEY,JSON.stringify(obj));}catch(e){}}
     function resetPinLockState(){setPinLockState({fails:0,until:0});if(pinLockTimer){clearInterval(pinLockTimer);pinLockTimer=null;}const el=document.getElementById("loginPin");if(el)el.disabled=false;}
@@ -717,7 +757,7 @@ document.getElementById("simCallSep")?.classList.toggle("hidden", !canSim);
         pop.querySelectorAll("[data-name-idx]").forEach((inp)=>inp.addEventListener("change",()=>{const i=Number(inp.dataset.nameIdx);if(!callerIsOperator&&users[i]?.role==="operator"){inp.value=users[i].name;toast("운영자 계정은 변경할 수 없습니다.",true);return;}const prev=users[i].name,next=inp.value.trim();if(!next){inp.value=prev;return;}users[i].name=next;if(state.currentUserId===users[i].id)state.currentUser=next;saveUsers();recordHistory("계정","수정",`이름 ${prev} → ${next}`);saveState();syncRoleUI();toast("이름 변경됨");}));
         pop.querySelectorAll("[data-role-idx]").forEach((sel)=>sel.addEventListener("change",()=>{const i=Number(sel.dataset.roleIdx);if(!callerIsOperator&&users[i]?.role==="operator"){sel.value=users[i].role;toast("운영자 계정은 변경할 수 없습니다.",true);return;}const prev=users[i].role,next=sel.value;if(next==="operator"&&!callerIsOperator){sel.value=prev;toast("운영자 등급 부여는 운영자만 가능합니다.",true);return;}users[i].role=next;if(state.currentUserId===users[i].id)state.currentRole=next;saveUsers();recordHistory("계정","수정",`${users[i].name} 등급 ${roleLabel(prev)} → ${roleLabel(next)}`);saveState();syncRoleUI();toast("등급 변경됨");}));
         pop.querySelectorAll("[data-pin-idx]").forEach((inp)=>{inp.addEventListener("input",()=>{inp.value=inp.value.replace(/[^\d]/g,"").slice(0,6);});inp.addEventListener("change",()=>{const i=Number(inp.dataset.pinIdx);if(!callerIsOperator&&users[i]?.role==="operator"){inp.value=users[i].pin;toast("운영자 계정은 변경할 수 없습니다.",true);return;}const np=inp.value.trim();if(!/^\d{6}$/.test(np)){toast("PIN은 6자리 숫자여야 합니다.",true);inp.value=users[i].pin;return;}if(users.some((x,j)=>j!==i&&x.pin===np)){toast("이미 사용 중인 PIN입니다.",true);inp.value=users[i].pin;return;}users[i].pin=np;saveUsers();recordHistory("계정","수정",`${users[i].name} PIN 변경`);saveState();toast(`${users[i].name} PIN 변경됨`);});});
-        pop.querySelectorAll("[data-del-user]").forEach((btn)=>btn.addEventListener("click",()=>{const i=Number(btn.dataset.delUser),target=users[i];if(!target||target.id===state.currentUserId)return;if(!callerIsOperator&&target.role==="operator"){toast("운영자 계정은 삭제할 수 없습니다.",true);return;}if(!confirm(`"${target.name}" 계정을 삭제할까요?`))return;users.splice(i,1);saveUsers();recordHistory("계정","삭제",`${target.name}(${roleLabel(target.role)}) 삭제`);saveState();draw();toast("계정 삭제됨");}));
+        pop.querySelectorAll("[data-del-user]").forEach((btn)=>btn.addEventListener("click",async()=>{const i=Number(btn.dataset.delUser),target=users[i];if(!target||target.id===state.currentUserId||!confirm(`"${target.name}" 계정을 삭제할까요?`))return;const removed=users.splice(i,1)[0];try{localStorage.setItem(USERS_STORAGE_KEY,JSON.stringify(users));}catch(e){}await syncUsersToSupabase(removed?[removed.id]:[]);recordHistory("계정","삭제",`${target.name}(${roleLabel(target.role)}) 삭제`);saveState();draw();toast("계정 삭제됨");}));
         const newPinEl=pop.querySelector("#newUserPin");newPinEl.addEventListener("input",()=>{newPinEl.value=newPinEl.value.replace(/[^\d]/g,"").slice(0,6);});
         pop.querySelector("#addUserBtn").addEventListener("click",()=>{const name=pop.querySelector("#newUserName").value.trim(),role=pop.querySelector("#newUserRole").value,pin=newPinEl.value.trim();if(role==="operator"&&!callerIsOperator){toast("운영자 계정 생성은 운영자만 가능합니다.",true);return;}if(!name||!/^\d{6}$/.test(pin)||users.some((x)=>x.pin===pin)){toast("이름과 중복 없는 6자리 PIN을 입력해 주세요.",true);return;}users.push({id:"u_"+Date.now(),name,role,pin});saveUsers();recordHistory("계정","생성",`${name}(${roleLabel(role)}) 추가`);saveState();draw();toast(`${name} 계정 추가됨`);});
       }
@@ -1352,12 +1392,17 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         .on("postgres_changes", { event: "*", schema: "public", table: "duck_stocks" }, scheduleRealtimeRefresh)
         .on("postgres_changes", { event: "*", schema: "public", table: "branch_notes" }, scheduleRealtimeRefresh)
         .on("postgres_changes", { event: "*", schema: "public", table: "branch_notices" }, scheduleRealtimeRefresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "app_users" }, async () => {
+          await loadUsersFromSupabase();
+          syncRoleUI();
+        })
         .subscribe((status, err) => {
           console.log("[RT]", status, err || "");
           if (status === "SUBSCRIBED") toast("실시간 연결됨");
         });
     }
-    loadState().then(()=>{
+        loadState().then(async()=>{
+      await loadUsersFromSupabase();
       renderDashboard();
       subscribeRealtimeUpdates();
       if(!sb)toast("안내: SUPABASE_URL/KEY 미입력 상태(로컬 캐시 동작)",true);
