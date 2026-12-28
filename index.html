@@ -587,10 +587,10 @@
           })));
           if(error)toast("예약 동기화 오류: "+error.message,true);
         }
-        const custMap=new Map();
-        Object.entries(state.manualCustomers||{}).forEach(([k,m])=>custMap.set(k,{customer_key:k,name:m.name,phone:m.phone,tag:state.customerAffiliations[k]||"",memo:state.customerNotes[k]||"",credit_balance:state.customerCredits[k]?.balance||0}));
-        Object.entries(state.customerCredits||{}).forEach(([k,ce])=>{const prev=custMap.get(k)||{customer_key:k,name:k.slice(2),phone:k.slice(2),tag:state.customerAffiliations[k]||"",memo:state.customerNotes[k]||""};prev.credit_balance=ce.balance||0;custMap.set(k,prev);});
-        if(custMap.size)await sb.from("customers").upsert([...custMap.values()]);
+                const custMap=new Map();
+        Object.entries(state.manualCustomers||{}).forEach(([k,m])=>custMap.set(k,{customer_key:k,name:m.name,phone:m.phone,tag:state.customerAffiliations[k]||"",memo:state.customerNotes[k]||""}));
+        Object.entries(state.customerCredits||{}).forEach(([k,ce])=>{if(!custMap.has(k))custMap.set(k,{customer_key:k,name:ce?.logs?.[0]?.name||k.slice(2),phone:ce?.logs?.[0]?.phone||k.slice(2),tag:state.customerAffiliations[k]||"",memo:state.customerNotes[k]||""});});
+        if(custMap.size)await sb.from("customers").upsert([...custMap.values()],{onConflict:"customer_key",ignoreDuplicates:false});
         await sb.from("duck_stocks").upsert(BRANCHES.map((b)=>({branch:b,stock:roundDuck(state.duckStock[b]??20)})));
         await sb.from("branch_notes").upsert(BRANCHES.map((b)=>({branch:b,content:state.branchNotes[b]||"",updated_by:state.currentUser||"관리자"})));
         const notices=[];
