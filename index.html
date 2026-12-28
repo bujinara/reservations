@@ -830,7 +830,18 @@ custMap = buildCustomerMap();
       statusEl.className = "credit-status-msg err";
       return;
     }
-
+if (sb) {
+  await sb.from("customers").upsert(
+    {
+      customer_key: key,
+      name: entry.name || "미입력",
+      phone: entry.phone || formatPhoneHyphen(d),
+      tag: state.customerAffiliations[key] || "",
+      memo: state.customerNotes[key] || ""
+    },
+    { onConflict: "customer_key", ignoreDuplicates: true }
+  );
+}
     const lid = "l_" + Date.now() + "_c";
     const res = await saveCreditWithRpc({
       id: lid,
@@ -869,7 +880,18 @@ custMap = buildCustomerMap();
       statusEl.className = "credit-status-msg err";
       return;
     }
-
+if (sb) {
+  await sb.from("customers").upsert(
+    {
+      customer_key: key,
+      name: entry.name || "미입력",
+      phone: entry.phone || formatPhoneHyphen(d),
+      tag: state.customerAffiliations[key] || "",
+      memo: state.customerNotes[key] || ""
+    },
+    { onConflict: "customer_key", ignoreDuplicates: true }
+  );
+}
     const lid = "l_" + Date.now() + "_u";
     const res = await saveCreditWithRpc({
       id: lid,
