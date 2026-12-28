@@ -776,8 +776,78 @@
     function placePopoverDocSmart(pop,anchor,estW,estH){const r=anchor.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight,g=8,effW=Math.min(estW,vw-g*2);const tv=(vh-r.bottom)>=estH+g?r.bottom+4:((r.top>=estH+g)?r.top-estH-4:Math.max(g,Math.min(vh-estH-g,r.bottom+4)));let lv=r.left;if(lv+effW>vw-g)lv=r.left>vw-r.right?Math.max(g,r.right-effW):Math.max(g,vw-effW-g);pop.style.left=(lv+window.scrollX)+"px";pop.style.top=(tv+window.scrollY)+"px";}
     document.addEventListener("click",(e)=>{if(!e.target.closest(".popover")&&!e.target.closest(".notice-mini-btn")&&!e.target.closest(".picker-btn")&&!e.target.closest(".color-btn")&&!e.target.closest("#qCalBtn")&&!e.target.closest("#memoBtn")&&!e.target.closest("#noticeBtn")&&!e.target.closest("#noticeTicker")&&!e.target.closest(".visit-dot")&&!e.target.closest("#duckStockBtn")&&!e.target.closest("#colConfigBtn")&&!e.target.closest("#userManageBtn")&&!e.target.closest("#accountBtn")&&!e.target.closest("#creditManageBtn")&&!e.target.closest("[data-open-pay]")&&!e.target.closest("[data-credit-key]")&&!e.target.closest("[data-edit-log]"))closePopovers();});
     document.addEventListener("keydown",(e)=>{if(e.key==="Escape")closePopovers();});
+    function buildCustomerMap(){
+  const map=new Map();
+  const activeReservations=state.reservations.filter((r)=>!r.deletedAt);
 
-    function buildCustomerMap(){const map=new Map();state.reservations.filter((r)=>!r.deletedAt).forEach((r)=>{const k=customerKey(r),aff=(state.customerAffiliations[k]||"").trim()||"미지정";if(!map.has(k))map.set(k,{key:k,name:r.name,affiliation:state.customerAffiliations[k]||"",affGroup:aff,phone:formatPhoneHyphen(r.phone),count:0,credit:getCreditEntry(k).balance||0,recentMemo:r.memo});const cur=map.get(k);if(r.attendanceStatus!=="cancelled")cur.count+=1;cur.credit=getCreditEntry(k).balance||0;cur.recentMemo=r.memo;cur.affiliation=state.customerAffiliations[k]||"";cur.affGroup=aff;});Object.entries(state.manualCustomers||{}).forEach(([k,m])=>{if(!map.has(k)){const entry=getCreditEntry(k);map.set(k,{key:k,name:m.name,affiliation:state.customerAffiliations[k]||"",affGroup:(state.customerAffiliations[k]||"").trim()||"미지정",phone:formatPhoneHyphen(m.phone),count:0,credit:entry.balance||0,recentMemo:""});}});Object.keys(state.customerCredits||{}).forEach((k)=>{if(!map.has(k)){const entry=getCreditEntry(k),last=(entry.logs&&entry.logs[0])||{};map.set(k,{key:k,name:last.name||(k.startsWith("n:")?k.slice(2):"충전고객"),affiliation:state.customerAffiliations[k]||"",affGroup:(state.customerAffiliations[k]||"").trim()||"미지정",phone:last.phone||(k.startsWith("p:")?formatPhoneHyphen(k.slice(2)):"-"),count:0,credit:entry.balance||0,recentMemo:last.memo||""});}});return map;}
+  // 1) 수기/등록 고객 기준 먼저 확보 (예약 0건이어도 유지)
+  Object.entries(state.manualCustomers||{}).forEach(([k,m])=>{
+    const entry=getCreditEntry(k);
+    map.set(k,{
+      key:k,
+      name:(m&&m.name)||"미입력",
+      affiliation:state.customerAffiliations[k]||"",
+      affGroup:(state.customerAffiliations[k]||"").trim()||"미지정",
+      phone:formatPhoneHyphen((m&&m.phone)||""),
+      count:0,
+      credit:Number(entry.balance||0),
+      recentMemo:""
+    });
+  });
+
+  // 2) 충전금 보유/이력 고객 확보 (예약과 완전 분리)
+  Object.keys(state.customerCredits||{}).forEach((k)=>{
+    const entry=getCreditEntry(k);
+    const last=(entry.logs&&entry.logs[0])||{};
+    const fallbackName=last.name||(k.startsWith("n:")?k.slice(2):"충전고객");
+    const fallbackPhone=last.phone||(k.startsWith("p:")?formatPhoneHyphen(k.slice(2)):"-");
+    if(!map.has(k)){
+      map.set(k,{
+        key:k,
+        name:fallbackName,
+        affiliation:state.customerAffiliations[k]||"",
+        affGroup:(state.customerAffiliations[k]||"").trim()||"미지정",
+        phone:fallbackPhone,
+        count:0,
+        credit:Number(entry.balance||0),
+        recentMemo:last.memo||""
+      });
+    }else{
+      map.get(k).credit=Number(entry.balance||0);
+    }
+  });
+
+  // 3) 예약 내역은 방문횟수(count)와 최근 메모만 반영 (삭제/취소 시 고객·충전금 유지)
+  activeReservations.forEach((r)=>{
+    const k=customerKey(r);
+    const aff=(state.customerAffiliations[k]||"").trim()||"미지정";
+    const entry=getCreditEntry(k);
+    if(!map.has(k)){
+      map.set(k,{
+        key:k,
+        name:r.name||"미입력",
+        affiliation:state.customerAffiliations[k]||"",
+        affGroup:aff,
+        phone:formatPhoneHyphen(r.phone),
+        count:0,
+        credit:Number(entry.balance||0),
+        recentMemo:r.attendanceStatus!=="cancelled"?(r.memo||""):""
+      });
+    }
+    const cur=map.get(k);
+    if(r.name&&(!cur.name||cur.name==="미입력"||cur.name==="충전고객"))cur.name=r.name;
+    if(r.phone&&(!cur.phone||cur.phone==="-"))cur.phone=formatPhoneHyphen(r.phone);
+    if(r.attendanceStatus!=="cancelled"){
+      cur.count+=1;
+      if(r.memo)cur.recentMemo=r.memo;
+    }
+    cur.credit=Number(entry.balance||0);
+    cur.affiliation=state.customerAffiliations[k]||"";
+    cur.affGroup=aff;
+  });
+
+  return map;
+}
     function findMatchingCandidates(phoneStr){const d=normalizePhoneDigits(phoneStr);if(d.length<4)return[];const seen=new Map();[...buildCustomerMap().values()].forEach((c)=>{if(normalizePhoneDigits(c.phone).includes(d))seen.set(c.key,{name:c.name,phone:c.phone,key:c.key,balance:c.credit});});return[...seen.values()].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ko"));}
 
     function openEditCreditLogPopover(anchor,key,logId,rowData){if(!isAdmin()){toast("관리자 권한이 필요합니다.",true);return;}if(activePopoverAnchor===anchor){closePopovers();return;}closePopovers();activePopoverAnchor=anchor;const entry=getCreditEntry(key),target=(entry.logs||[]).find((x)=>x.id===logId);if(!target)return;const pop=document.createElement("div");pop.className="popover edit-log-popover";pop.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>이력 수정</strong><button type="button" class="btn" id="closeEditLogPop">✕</button></div><div class="edit-log-row"><label>고객명 (수정불가)</label><input type="text" value="${escapeHtml(rowData.name)}" readonly /></div><div class="edit-log-row"><label>연락처 (수정불가)</label><input type="text" value="${escapeHtml(rowData.phone)}" readonly /></div><div class="edit-log-row"><label>구분 (수정불가)</label><select id="edLogType" disabled><option value="charge" ${target.type==="charge"?"selected":""}>충전 (+)</option><option value="use" ${target.type==="use"?"selected":""}>사용 (-)</option></select></div><div class="edit-log-row"><label>일자</label><input type="date" id="edLogDate" value="${escapeHtml((target.at||"").slice(0,10))}" /></div><div class="edit-log-row"><label>금액 (원)</label><input type="text" id="edLogAmt" value="${fmtMoney(target.amount)}" /></div><div class="edit-log-row"><label>지점</label><select id="edLogBranch">${BRANCHES.map((b)=>`<option value="${b}" ${target.branch===b?"selected":""}>${b}</option>`).join("")}</select></div><div class="edit-log-row ${target.type!=="charge"?"hidden":""}" id="edMemoRow"><label>메모 (충전 시 최대 7자)</label><input type="text" id="edLogMemo" maxlength="7" value="${escapeHtml(target.memo||"")}" /></div><div class="edit-log-footer"><div id="edStatusMsg" class="credit-status-msg"></div><button type="button" class="btn btn-primary" id="saveEditLogBtn">저장</button></div>`;document.getElementById("popoverHost").appendChild(pop);placePopoverDocSmart(pop,anchor,370,475);pop.querySelector("#closeEditLogPop").addEventListener("click",closePopovers);const amtEl=pop.querySelector("#edLogAmt"),dateEl=pop.querySelector("#edLogDate"),branchEl=pop.querySelector("#edLogBranch"),memoEl=pop.querySelector("#edLogMemo"),statusEl=pop.querySelector("#edStatusMsg");function calcPreview(){const curBal=Number(entry.balance||0),nextAmt=parseMoney(amtEl.value),otherBal=(entry.logs||[]).reduce((s,l)=>(l.id===logId||l.cancelled)?s:(l.type==="charge"?s+Number(l.amount||0):s-Number(l.amount||0)),0),nextBal=target.cancelled?otherBal:(target.type==="charge"?otherBal+nextAmt:otherBal-nextAmt);if(nextBal<0){statusEl.className="credit-status-msg err";statusEl.textContent="잔여 충전금이 0원 미만으로 내려갈 수 없습니다.";return{ok:false,nextBal};}statusEl.className="credit-status-msg";statusEl.innerHTML=`잔여 ${fmtMoney(curBal)}원<span class="credit-preview-dim">→ ${fmtMoney(nextBal)}원</span>`;return{ok:true,nextBal};}calcPreview();amtEl.addEventListener("input",()=>{amtEl.value=fmtMoney(amtEl.value);calcPreview();});pop.querySelector("#saveEditLogBtn").addEventListener("click",async()=>{const p=calcPreview();if(!p.ok)return;const nextDate=dateEl.value||dateStrFromOffset(0),nextAmt=parseMoney(amtEl.value),nextBranch=branchEl.value,nextMemo=target.type==="charge"?memoEl.value.trim().slice(0,7):"";if(nextAmt<=0||(!nextMemo&&target.type==="charge")){toast("금액과 충전 메모를 확인해 주세요.",true);return;}const ef=target.editedFields||{};if((target.at||"").slice(0,10)!==nextDate)ef.at=true;if(Number(target.amount||0)!==nextAmt)ef.amount=true;if((target.branch||"")!==nextBranch)ef.branch=true;if(target.type==="charge"&&(target.memo||"")!==nextMemo)ef.memo=true;const prevAmt=target.amount;target.at=nextDate;target.amount=nextAmt;target.branch=nextBranch;target.memo=nextMemo;target.editedFields=ef;recalculateCreditBalance(key);if(sb)await sb.from("credit_logs").update({at:nextDate,amount:nextAmt,branch:nextBranch,memo:nextMemo,edited_fields:ef}).eq("id",target.id);await recordHistory("충전금","수정",`${rowData.name} ${target.type==="charge"?"충전":"사용"} ${fmtMoney(prevAmt)}원 → ${fmtMoney(nextAmt)}원`,nextBranch);saveState();closePopovers();renderCreditsPage();renderCRM();toast("수정됨");});}
