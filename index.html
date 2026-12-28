@@ -785,7 +785,7 @@
     function openCreditManagePopover(anchor){
       if(isViewer()){toast("보기용 권한은 이용할 수 없습니다.",true);return;}
       if(activePopoverAnchor===anchor){closePopovers();return;} closePopovers(); activePopoverAnchor=anchor;
-      const custMap=buildCustomerMap(),pop=document.createElement("div");pop.className="popover credit-popover";
+      let custMap=buildCustomerMap(),pop=document.createElement("div");pop.className="popover credit-popover";
       pop.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>충전/사용 (${escapeHtml(state.branch)})</strong><button type="button" class="btn" id="closeCreditPop">✕</button></div><div class="credit-section"><div class="credit-head-line"><span class="credit-section-title">충전</span><div class="credit-amt-wrap"><input type="text" class="credit-amt-input" id="crChargeAmt" placeholder="금액" /><span class="credit-unit-won">원</span></div></div><div class="credit-contact-row"><input type="text" id="crChargePhone" style="width:136px;" placeholder="연락처" /><div id="crChMatchBox" class="credit-mini-match hidden"><button type="button" class="btn btn-clear" id="crChPrev">◀</button><span id="crChMatchText"></span><button type="button" class="btn btn-clear" id="crChNext">▶</button><button type="button" class="btn btn-confirm" id="crChOk">✓</button><button type="button" class="btn btn-clear" id="crChClr">✕</button></div><input type="text" id="crChargeName" style="flex:1;min-width:90px;" placeholder="고객명" /></div><input type="text" class="credit-memo-input" id="crChargeMemo" maxlength="7" placeholder="메모 (최대 7자, 필수)" /></div><hr class="credit-divider" /><div class="credit-section"><div class="credit-head-line"><span class="credit-section-title">사용</span><div class="credit-amt-wrap"><input type="text" class="credit-amt-input" id="crUseAmt" placeholder="금액" /><span class="credit-unit-won">원</span></div></div><div class="credit-contact-row" style="margin-bottom:0;"><input type="text" id="crUsePhone" style="width:136px;" placeholder="연락처" /><div id="crUseMatchBox" class="credit-mini-match hidden"><button type="button" class="btn btn-clear" id="crUsePrev">◀</button><span id="crUseMatchText"></span><button type="button" class="btn btn-clear" id="crUseNext">▶</button><button type="button" class="btn btn-confirm" id="crUseOk">✓</button><button type="button" class="btn btn-clear" id="crUseClr">✕</button></div><input type="text" id="crUseName" style="flex:1;min-width:90px;" placeholder="고객명" /></div></div><div class="credit-footer"><div id="crStatusMsg" class="credit-status-msg"></div><button type="button" class="btn btn-primary" id="saveCreditBtn">저장</button></div>`;
       document.getElementById("popoverHost").appendChild(pop);placePopoverDocSmart(pop,anchor,470,375);
       pop.querySelector("#closeCreditPop").addEventListener("click",closePopovers);
@@ -803,6 +803,7 @@
       function refreshPreview(){const chAmt=parseMoney(chAmtEl.value),useAmt=parseMoney(useAmtEl.value),d=normalizePhoneDigits(chAmt>0?chPhoneEl.value:usePhoneEl.value);if(!d){statusEl.textContent="";return;}const entry=custMap.get(`p:${d}`);if(!entry){statusEl.textContent="고객DB를 먼저 등록하세요.";statusEl.className="credit-status-msg err";return;}const cur=Number(entry.credit||0),next=Math.max(0,cur+chAmt-useAmt);statusEl.className="credit-status-msg";statusEl.innerHTML=`잔여 ${fmtMoney(cur)}원<span class="credit-preview-dim">→ ${fmtMoney(next)}원</span>`;}
       [chAmtEl,useAmtEl,chMemoEl].forEach((el)=>el.addEventListener("input",()=>{if(el===chAmtEl||el===useAmtEl)el.value=fmtMoney(el.value);refreshPreview();}));
 pop.querySelector("#saveCreditBtn").addEventListener("click", async () => {
+custMap = buildCustomerMap();
   const nowDate = dateStrFromOffset(0);
   const chAmt = parseMoney(chAmtEl.value);
   const chMemo = chMemoEl.value.trim().slice(0, 7);
@@ -1087,7 +1088,25 @@ pop.querySelector("#saveCreditBtn").addEventListener("click", async () => {
 
     document.getElementById("crmAffFilter").addEventListener("change",(e)=>{state.crmAffiliationFilter=e.target.value;renderCRM();});
     document.getElementById("crmAffResetBtn").addEventListener("click",()=>{state.crmAffiliationFilter="전체";state.crmVisitMin=0;state.crmVisitMax="";state.crmVisitUnlimited=true;state.crmCreditMin=0;state.crmCreditMax="";state.crmCreditUnlimited=true;state.crmSelectedKeys=[];document.getElementById("crmVisitMin").value="0";document.getElementById("crmVisitMax").value="";document.getElementById("crmVisitUnlimited").checked=true;document.getElementById("crmCreditMin").value="0";document.getElementById("crmCreditMax").value="";document.getElementById("crmCreditUnlimited").checked=true;renderCRM();});
-    document.getElementById("crmAddBtn").addEventListener("click",()=>{const nameEl=document.getElementById("crmNewName"),phoneEl=document.getElementById("crmNewPhone"),affEl=document.getElementById("crmNewAff"),noteEl=document.getElementById("crmNewNote");const name=nameEl.value.trim(),phone=formatPhoneHyphen(phoneEl.value.trim()),aff=affEl.value.trim(),note=noteEl.value.trim();const chk=validateKoreanPhone(phone,"manual");if(!name||!normalizePhoneDigits(phone)||!chk.ok){toast("고객명과 연락처를 정확히 입력해 주세요.",true);return;}const key=`p:${normalizePhoneDigits(phone)}`;state.manualCustomers[key]={name,phone};if(aff)state.customerAffiliations[key]=aff;if(note)state.customerNotes[key]=note;recordHistory("고객DB","생성",`${name} (${phone})`);saveState();nameEl.value="";phoneEl.value="";affEl.value="";noteEl.value="";renderCRM();toast("고객DB에 등록되었습니다.");});
+    document.getElementById("crmAddBtn").addEventListener("click", async () => {
+  const nameEl = document.getElementById("crmNewName"), phoneEl = document.getElementById("crmNewPhone"), affEl = document.getElementById("crmNewAff"), noteEl = document.getElementById("crmNewNote");
+  const name = nameEl.value.trim(), phone = formatPhoneHyphen(phoneEl.value.trim()), aff = affEl.value.trim(), note = noteEl.value.trim();
+  const chk = validateKoreanPhone(phone, "manual");
+  if (!name || !normalizePhoneDigits(phone) || !chk.ok) { toast("고객명과 연락처를 정확히 입력해 주세요.", true); return; }
+  const digits = normalizePhoneDigits(phone), key = `p:${digits}`;
+  state.manualCustomers[key] = { name, phone };
+  if (aff) state.customerAffiliations[key] = aff;
+  if (note) state.customerNotes[key] = note;
+  if (sb) {
+    const { error } = await sb.from("customers").upsert({ customer_key: key, name, phone, tag: aff, memo: note }, { onConflict: "customer_key" });
+    if (error) { toast("고객DB 저장 오류: " + error.message, true); return; }
+  }
+  await recordHistory("고객DB", "생성", `${name} (${phone})`);
+  saveState();
+  nameEl.value = ""; phoneEl.value = ""; affEl.value = ""; noteEl.value = "";
+  renderCRM();
+  toast("고객DB에 등록되었습니다.");
+});
     document.getElementById("crmSelectAll").addEventListener("change",(e)=>{if(!isAdmin()){e.target.checked=false;toast("관리자 권한이 필요합니다.",true);return;}const keys=[...document.querySelectorAll(".crm-row-chk")].map((cb)=>cb.dataset.ck);const s=new Set(state.crmSelectedKeys||[]);keys.forEach((k)=>{if(e.target.checked)s.add(k);else s.delete(k);});state.crmSelectedKeys=[...s];document.querySelectorAll(".crm-row-chk").forEach((cb)=>{cb.checked=e.target.checked;});syncCrmDeleteBtn();});
     document.getElementById("crmDeleteSelectedBtn").addEventListener("click",async()=>{if(!isAdmin()){toast("고객DB 삭제는 관리자만 가능합니다.",true);return;}const keys=state.crmSelectedKeys||[];if(!keys.length)return;if(!confirm(`선택한 고객 ${keys.length}명의 DB 및 관련 예약/충전금 정보를 삭제할까요?`))return;const keySet=new Set(keys);state.reservations=state.reservations.filter((r)=>!keySet.has(customerKey(r)));if(sb){await sb.from("customers").delete().in("customer_key",keys);await sb.from("reservations").delete().in("id",state.reservations.filter((r)=>keySet.has(customerKey(r))).map((r)=>r.id));}keys.forEach((k)=>{delete state.customerAffiliations[k];delete state.customerNotes[k];delete state.customerCredits[k];delete state.manualCustomers[k];});await recordHistory("고객DB","삭제",`고객 ${keys.length}명 삭제`);state.crmSelectedKeys=[];saveState();renderCRM();renderDashboard();toast("선택한 고객DB가 삭제되었습니다.");});
 
