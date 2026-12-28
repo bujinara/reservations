@@ -775,7 +775,108 @@
       bindCreditMatch(usePhoneEl,useNameEl,"crUseMatchBox","crUseMatchText","crUsePrev","crUseNext","crUseOk","crUseClr");
       function refreshPreview(){const chAmt=parseMoney(chAmtEl.value),useAmt=parseMoney(useAmtEl.value),d=normalizePhoneDigits(chAmt>0?chPhoneEl.value:usePhoneEl.value);if(!d){statusEl.textContent="";return;}const entry=custMap.get(`p:${d}`);if(!entry){statusEl.textContent="고객DB를 먼저 등록하세요.";statusEl.className="credit-status-msg err";return;}const cur=Number(entry.credit||0),next=Math.max(0,cur+chAmt-useAmt);statusEl.className="credit-status-msg";statusEl.innerHTML=`잔여 ${fmtMoney(cur)}원<span class="credit-preview-dim">→ ${fmtMoney(next)}원</span>`;}
       [chAmtEl,useAmtEl,chMemoEl].forEach((el)=>el.addEventListener("input",()=>{if(el===chAmtEl||el===useAmtEl)el.value=fmtMoney(el.value);refreshPreview();}));
-      pop.querySelector("#saveCreditBtn").addEventListener("click",async()=>{const nowDate=dateStrFromOffset(0),chAmt=parseMoney(chAmtEl.value),chMemo=chMemoEl.value.trim().slice(0,7),useAmt=parseMoney(useAmtEl.value);if(chAmt<=0&&useAmt<=0){statusEl.textContent="금액을 입력하세요.";statusEl.className="credit-status-msg err";return;}if(chAmt>0){const d=normalizePhoneDigits(chPhoneEl.value),key=`p:${d}`,entry=custMap.get(key);if(!entry){statusEl.textContent="고객DB를 먼저 등록하세요.";statusEl.className="credit-status-msg err";return;}if(!chMemo){statusEl.textContent="충전 메모를 입력하세요.";statusEl.className="credit-status-msg err";return;}const lid="l_"+Date.now()+"_c",ce=getCreditEntry(key);ce.logs=ce.logs||[];ce.logs.unshift({id:lid,type:"charge",amount:chAmt,branch:state.branch,memo:chMemo,name:entry.name,phone:entry.phone,at:nowDate,cancelled:false,editedFields:{}});state.customerCredits[key]=ce;recalculateCreditBalance(key);if(sb)await sb.from("credit_logs").insert({id:lid,customer_key:key,type:"charge",amount:chAmt,branch:state.branch,memo:chMemo,at:nowDate,cancelled:false,edited_fields:{}});await recordHistory("충전금","생성",`${entry.name} 충전 +${fmtMoney(chAmt)}원 (${chMemo})`);}if(useAmt>0){const d=normalizePhoneDigits(usePhoneEl.value),key=`p:${d}`,entry=custMap.get(key);if(!entry){statusEl.textContent="고객DB를 먼저 등록하세요.";statusEl.className="credit-status-msg err";return;}const ce=getCreditEntry(key);recalculateCreditBalance(key);const finalUse=Math.min(useAmt,Number(ce.balance||0)),lid="l_"+Date.now()+"_u";ce.logs=ce.logs||[];ce.logs.unshift({id:lid,type:"use",amount:finalUse,branch:state.branch,memo:"",name:entry.name,phone:entry.phone,at:nowDate,cancelled:false,editedFields:{}});state.customerCredits[key]=ce;recalculateCreditBalance(key);if(sb)await sb.from("credit_logs").insert({id:lid,customer_key:key,type:"use",amount:finalUse,branch:state.branch,memo:"",at:nowDate,cancelled:false,edited_fields:{}});await recordHistory("충전금","생성",`${entry.name} 사용 -${fmtMoney(finalUse)}원`);}saveState();closePopovers();if(state.view==="crm")renderCRM();if(state.view==="credits")renderCreditsPage();if(state.view==="summary")renderSummary();toast("저장되었습니다.");});
+pop.querySelector("#saveCreditBtn").addEventListener("click", async () => {
+  const nowDate = dateStrFromOffset(0);
+  const chAmt = parseMoney(chAmtEl.value);
+  const chMemo = chMemoEl.value.trim().slice(0, 7);
+  const useAmt = parseMoney(useAmtEl.value);
+
+  if (chAmt <= 0 && useAmt <= 0) {
+    statusEl.textContent = "금액을 입력하세요.";
+    statusEl.className = "credit-status-msg err";
+    return;
+  }
+
+  // 1) 충전 처리
+  if (chAmt > 0) {
+    const d = normalizePhoneDigits(chPhoneEl.value);
+    const key = `p:${d}`;
+    const entry = custMap.get(key);
+    if (!entry) {
+      statusEl.textContent = "고객DB를 먼저 등록하세요.";
+      statusEl.className = "credit-status-msg err";
+      return;
+    }
+    if (!chMemo) {
+      statusEl.textContent = "충전 메모를 입력하세요.";
+      statusEl.className = "credit-status-msg err";
+      return;
+    }
+
+    const lid = "l_" + Date.now() + "_c";
+    const res = await saveCreditWithRpc({
+      id: lid,
+      customerKey: key,
+      type: "charge",
+      amount: chAmt,
+      branch: state.branch,
+      memo: chMemo,
+      at: nowDate
+    });
+    if (!res.ok) {
+      statusEl.textContent = res.message;
+      statusEl.className = "credit-status-msg err";
+      return;
+    }
+
+    const ce = getCreditEntry(key);
+    ce.logs = ce.logs || [];
+    ce.logs.unshift({
+      id: lid, type: "charge", amount: chAmt, branch: state.branch,
+      memo: chMemo, name: entry.name, phone: entry.phone, at: nowDate,
+      cancelled: false, editedFields: {}
+    });
+    ce.balance = res.balance;
+    state.customerCredits[key] = ce;
+    await recordHistory("충전금", "생성", `${entry.name} 충전 +${fmtMoney(chAmt)}원 (${chMemo})`);
+  }
+
+  // 2) 사용 처리 (잔액 부족 시 DB에서 거절)
+  if (useAmt > 0) {
+    const d = normalizePhoneDigits(usePhoneEl.value);
+    const key = `p:${d}`;
+    const entry = custMap.get(key);
+    if (!entry) {
+      statusEl.textContent = "고객DB를 먼저 등록하세요.";
+      statusEl.className = "credit-status-msg err";
+      return;
+    }
+
+    const lid = "l_" + Date.now() + "_u";
+    const res = await saveCreditWithRpc({
+      id: lid,
+      customerKey: key,
+      type: "use",
+      amount: useAmt,
+      branch: state.branch,
+      memo: "",
+      at: nowDate
+    });
+    if (!res.ok) {
+      statusEl.textContent = res.message;
+      statusEl.className = "credit-status-msg err";
+      return;
+    }
+
+    const ce = getCreditEntry(key);
+    ce.logs = ce.logs || [];
+    ce.logs.unshift({
+      id: lid, type: "use", amount: useAmt, branch: state.branch,
+      memo: "", name: entry.name, phone: entry.phone, at: nowDate,
+      cancelled: false, editedFields: {}
+    });
+    ce.balance = res.balance;
+    state.customerCredits[key] = ce;
+    await recordHistory("충전금", "생성", `${entry.name} 사용 -${fmtMoney(useAmt)}원`);
+  }
+
+  saveState();
+  closePopovers();
+  if (state.view === "crm") renderCRM();
+  if (state.view === "credits") renderCreditsPage();
+  if (state.view === "summary") renderSummary();
+  toast("저장되었습니다.");
+});
     }
     function formatCreditLogItem(l){const sign=l.type==="charge"?"+":"-",cls=l.type==="charge"?"log-plus":"log-minus",ef=l.editedFields||{},edAny=(ef.at||ef.amount||ef.branch||ef.memo)?`<span class="edited-badge">수정됨</span>`:"";return`<div class="customer-credit-log-item" style="${l.cancelled?"opacity:0.55;text-decoration:line-through;":""}"><span><strong class="${cls}">${sign}${fmtMoney(l.amount)}원</strong> <span class="log-date-small">${escapeHtml((l.at||"").slice(0,10))}</span> · ${escapeHtml(l.branch||"")}${l.type==="charge"&&l.memo?` · ${escapeHtml(l.memo)}`:""}${edAny}</span></div>`;}
     function openCreditHistoryPopover(anchor,key,name){if(activePopoverAnchor===anchor){closePopovers();return;}closePopovers();activePopoverAnchor=anchor;const credit=getCreditEntry(key),pop=document.createElement("div");pop.className="popover";pop.style.width="390px";pop.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><strong>${escapeHtml(name)} 충전·사용 이력</strong><button type="button" class="btn" id="closeHistPop">✕</button></div><div style="margin-bottom:6px;">잔여 충전금: <strong style="color:var(--accent);">${fmtMoney(credit.balance||0)}원</strong></div><div class="customer-credit-logs expanded">${(credit.logs||[]).map(formatCreditLogItem).join("")||`<div style="color:var(--muted);">이력이 없습니다.</div>`}</div>`;document.getElementById("popoverHost").appendChild(pop);placePopoverDocSmart(pop,anchor,390,320);pop.querySelector("#closeHistPop").addEventListener("click",closePopovers);}
