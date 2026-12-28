@@ -1182,7 +1182,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     document.getElementById("qAddBtn").addEventListener("click",async()=>{if(isViewer())return;const pr=qPhoneEl.value.trim(),ch=state.inputMode==="phone"?"전화":"직접기입",chk=validateKoreanPhone(pr,ch);if(!chk.ok){toast(chk.reason,true);return;}const ad=Math.max(0,Number(document.getElementById("qAdults").value||0)),kd=Math.max(0,Number(document.getElementById("qKids").value||0)),nid="r_"+Date.now(),rName=qNameEl.value.trim()||"미입력",rDate=state.qDate||dateStrFromOffset(0);state.reservations.push({id:nid,branch:state.branch,date:rDate,time:state.qTime,pax:ad+kd,kids:kd,room:state.qRoom,duck:roundDuck(state.qDuck),name:rName,phone:formatPhoneHyphen(pr)||"-",menu:document.getElementById("qMenu").value.trim(),memo:qMemoEl.value.trim(),deposit:parseMoney(qDepEl.value),paymentStatus:"unpaid",channel:ch,externalSource:state.inputMode==="phone"?"phone":"manual",externalId:nid,createdBy:state.currentUser||"미지정",updatedBy:state.currentUser||"미지정",updatedAt:new Date().toISOString(),deletedAt:null,customFields:{},etc:"",indicator:"",attendanceStatus:"confirmed"});await recordHistory("예약","생성",`${rName} (${rDate} ${state.qTime}, ${ad+kd}명, ${ch})`);saveState();renderDashboard();toast("예약 등록됨");});
 
     loadUsers(); setQDate(dateStrFromOffset(0)); initSummaryPickers();
-          let realtimeChannel = null;
+    let realtimeChannel = null;
     let rtRefreshTimer = null;
 
     function scheduleRealtimeRefresh() {
@@ -1270,10 +1270,14 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         .on("postgres_changes", { event: "*", schema: "public", table: "duck_stocks" }, scheduleRealtimeRefresh)
         .on("postgres_changes", { event: "*", schema: "public", table: "branch_notes" }, scheduleRealtimeRefresh)
         .on("postgres_changes", { event: "*", schema: "public", table: "branch_notices" }, scheduleRealtimeRefresh)
-        .subscribe();
+        .subscribe((status, err) => {
+          console.log("[RT]", status, err || "");
+          if (status === "SUBSCRIBED") toast("실시간 연결됨");
+        });
     }
     loadState().then(()=>{
       renderDashboard();
+      subscribeRealtimeUpdates();
       if(!sb)toast("안내: SUPABASE_URL/KEY 미입력 상태(로컬 캐시 동작)",true);
       try{const s=JSON.parse(sessionStorage.getItem(SESSION_KEY)||"null"),u=s&&users.find((x)=>x.id===s.id);if(u)applySession(u);else openLoginModal();}catch(e){openLoginModal();}
     });
