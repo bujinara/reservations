@@ -1182,26 +1182,94 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     document.getElementById("qAddBtn").addEventListener("click",async()=>{if(isViewer())return;const pr=qPhoneEl.value.trim(),ch=state.inputMode==="phone"?"전화":"직접기입",chk=validateKoreanPhone(pr,ch);if(!chk.ok){toast(chk.reason,true);return;}const ad=Math.max(0,Number(document.getElementById("qAdults").value||0)),kd=Math.max(0,Number(document.getElementById("qKids").value||0)),nid="r_"+Date.now(),rName=qNameEl.value.trim()||"미입력",rDate=state.qDate||dateStrFromOffset(0);state.reservations.push({id:nid,branch:state.branch,date:rDate,time:state.qTime,pax:ad+kd,kids:kd,room:state.qRoom,duck:roundDuck(state.qDuck),name:rName,phone:formatPhoneHyphen(pr)||"-",menu:document.getElementById("qMenu").value.trim(),memo:qMemoEl.value.trim(),deposit:parseMoney(qDepEl.value),paymentStatus:"unpaid",channel:ch,externalSource:state.inputMode==="phone"?"phone":"manual",externalId:nid,createdBy:state.currentUser||"미지정",updatedBy:state.currentUser||"미지정",updatedAt:new Date().toISOString(),deletedAt:null,customFields:{},etc:"",indicator:"",attendanceStatus:"confirmed"});await recordHistory("예약","생성",`${rName} (${rDate} ${state.qTime}, ${ad+kd}명, ${ch})`);saveState();renderDashboard();toast("예약 등록됨");});
 
     loadUsers(); setQDate(dateStrFromOffset(0)); initSummaryPickers();
-      let realtimeChannel = null;
+          let realtimeChannel = null;
+    let rtRefreshTimer = null;
+
+    function scheduleRealtimeRefresh() {
+      clearTimeout(rtRefreshTimer);
+      rtRefreshTimer = setTimeout(async () => {
+        if (!sb) return;
+        const [resQ, custQ, credQ, duckQ, noteQ, noticeQ] = await Promise.all([
+          sb.from("reservations").select("*"),
+          sb.from("customers").select("*"),
+          sb.from("credit_logs").select("*").order("at", { ascending: false }),
+          sb.from("duck_stocks").select("*"),
+          sb.from("branch_notes").select("*"),
+          sb.from("branch_notices").select("*").order("updated_at", { ascending: false })
+        ]);
+
+        if (!resQ.error && resQ.data) {
+          state.reservations = resQ.data.map((r) => ({
+            id: r.id, branch: r.branch, date: r.date, time: r.time, pax: r.pax, kids: r.kids,
+            room: r.room, duck: Number(r.duck || 0), name: r.name, phone: r.phone,
+            menu: r.menu, memo: r.memo, deposit: Number(r.deposit || 0),
+            paymentStatus: r.payment_status, channel: r.channel,
+            externalSource: r.external_source, externalId: r.external_id,
+            etc: r.etc, indicator: r.indicator, attendanceStatus: r.attendance_status,
+            customFields: r.custom_fields || {}, createdBy: r.created_by,
+            updatedBy: r.updated_by, updatedAt: r.updated_at, deletedAt: r.deleted_at
+          }));
+        }
+
+        if (!custQ.error && !credQ.error) {
+          const nextCredits = {};
+          (custQ.data || []).forEach((c) => {
+            state.manualCustomers[c.customer_key] = { name: c.name, phone: c.phone };
+            if (c.tag) state.customerAffiliations[c.customer_key] = c.tag;
+            if (c.memo) state.customerNotes[c.customer_key] = c.memo;
+            nextCredits[c.customer_key] = { balance: Number(c.credit_balance || 0), logs: [] };
+          });
+          (credQ.data || []).forEach((l) => {
+            const key = l.customer_key;
+            if (!nextCredits[key]) nextCredits[key] = { balance: 0, logs: [] };
+            nextCredits[key].logs.push({
+              id: l.id, type: l.type, amount: Number(l.amount || 0),
+              branch: l.branch, memo: l.memo || "",
+              name: state.manualCustomers[key]?.name || "",
+              phone: state.manualCustomers[key]?.phone || "",
+              at: l.at, cancelled: Boolean(l.cancelled), editedFields: l.edited_fields || {}
+            });
+          });
+          state.customerCredits = nextCredits;
+          Object.keys(nextCredits).forEach((k) => recalculateCreditBalance(k));
+        }
+
+        if (!duckQ.error && duckQ.data) {
+          duckQ.data.forEach((d) => { state.duckStock[d.branch] = Number(d.stock ?? 20); });
+        }
+        if (!noteQ.error && noteQ.data) {
+          noteQ.data.forEach((n) => { state.branchNotes[n.branch] = n.content || ""; });
+        }
+        if (!noticeQ.error && noticeQ.data) {
+          state.branchNotices = { "인천 본관": [], "인천 신관": [], "서울 연희점": [] };
+          noticeQ.data.forEach((n) => {
+            (state.branchNotices[n.branch] = state.branchNotices[n.branch] || []).push({
+              id: n.id, text: n.text,
+              createdAt: formatDateOnly(n.created_at),
+              updatedAt: formatDateOnly(n.updated_at)
+            });
+          });
+          renderNoticeTicker();
+          updateNoticeBadge();
+        }
+
+        if (state.view === "dashboard") renderDashboard();
+        if (state.view === "crm") renderCRM();
+        if (state.view === "credits") renderCreditsPage();
+        if (state.view === "summary") renderSummary();
+      }, 250);
+    }
+
     function subscribeRealtimeUpdates() {
       if (!sb || realtimeChannel) return;
       realtimeChannel = sb
         .channel("reservation_crm_live")
-        .on("postgres_changes", { event: "*", schema: "public", table: "credit_logs" }, async () => {
-          await refreshCreditsAndCustomers();
-          if (state.view === "credits") renderCreditsPage();
-          if (state.view === "crm") renderCRM();
-          if (state.view === "summary") renderSummary();
-        })
-        .on("postgres_changes", { event: "*", schema: "public", table: "customers" }, async () => {
-          await refreshCreditsAndCustomers();
-          if (state.view === "crm") renderCRM();
-        })
-        .on("postgres_changes", { event: "*", schema: "public", table: "duck_stocks" }, async () => {
-          const { data } = await sb.from("duck_stocks").select("*");
-          (data || []).forEach((d) => { state.duckStock[d.branch] = Number(d.stock ?? 20); });
-          updateDuckStrip();
-        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "reservations" }, scheduleRealtimeRefresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "customers" }, scheduleRealtimeRefresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "credit_logs" }, scheduleRealtimeRefresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "duck_stocks" }, scheduleRealtimeRefresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "branch_notes" }, scheduleRealtimeRefresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "branch_notices" }, scheduleRealtimeRefresh)
         .subscribe();
     }
     loadState().then(()=>{
