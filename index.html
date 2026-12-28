@@ -938,13 +938,38 @@ if (sb) {
     function openDuckPopover(anchor,current,maxVal,onSelect){if(activePopoverAnchor===anchor){closePopovers();return;}closePopovers();activePopoverAnchor=anchor;const pop=document.createElement("div");pop.className="popover duck-popover";let val=roundDuck(current);pop.innerHTML=`<div style="display:flex;justify-content:space-between;"><span>오리 수량</span><span id="duckPopVal">${val}</span></div><div class="duck-step-grid"><button type="button" class="duck-step-btn" data-d="-1">-1</button><button type="button" class="duck-step-btn" data-d="-0.5">-0.5</button><button type="button" class="duck-step-btn" data-d="0.5">+0.5</button><button type="button" class="duck-step-btn" data-d="1">+1</button></div><div style="display:flex;gap:6px;"><button type="button" class="btn" style="flex:1;" id="duckZero">0</button><button type="button" class="btn btn-primary" style="flex:1;" id="duckDone">적용</button></div>`;document.getElementById("popoverHost").appendChild(pop);placePopoverDocSmart(pop,anchor,230,130);const sync=(nv,c)=>{val=Math.min(maxVal,roundDuck(nv));pop.querySelector("#duckPopVal").textContent=val;anchor.textContent=val;onSelect(val,c);};pop.querySelectorAll(".duck-step-btn").forEach((b)=>b.addEventListener("click",()=>sync(val+Number(b.dataset.d),false)));pop.querySelector("#duckZero").addEventListener("click",()=>{sync(0,true);closePopovers();});pop.querySelector("#duckDone").addEventListener("click",()=>{sync(val,true);closePopovers();});}
     function openTimePopover(anchor,current,onSelect){if(activePopoverAnchor===anchor){closePopovers();return;}closePopovers();activePopoverAnchor=anchor;const[rh,cm]=(current||"18:30").split(":"),hours=Array.from({length:14},(_,i)=>pad(i+9)),ch=hours.includes(rh)?rh:"18",mins=["00","10","15","20","30","40","45","50"],pop=document.createElement("div");pop.className="popover time-popover";pop.innerHTML=`<div class="wheel-col" data-col="h">${hours.map((h)=>`<div class="wheel-item ${h===ch?"active":""}" data-v="${h}">${h}시</div>`).join("")}</div><div class="wheel-col" data-col="m">${mins.map((m)=>`<div class="wheel-item ${m===cm?"active":""}" data-v="${m}">${m}분</div>`).join("")}</div>`;document.getElementById("popoverHost").appendChild(pop);placePopoverDocSmart(pop,anchor,220,236);let sh=ch;pop.querySelectorAll('[data-col="h"] .wheel-item').forEach((it)=>it.addEventListener("click",()=>{pop.querySelectorAll('[data-col="h"] .wheel-item').forEach((x)=>x.classList.remove("active"));it.classList.add("active");sh=it.dataset.v;}));pop.querySelectorAll('[data-col="m"] .wheel-item').forEach((it)=>it.addEventListener("click",()=>{const nt=`${sh}:${it.dataset.v}`;anchor.textContent=nt;onSelect(nt);closePopovers();}));}
     function openColorPopover(anchor,rec){if(activePopoverAnchor===anchor){closePopovers();return;}closePopovers();activePopoverAnchor=anchor;const pop=document.createElement("div");pop.className="popover color-popover";pop.innerHTML=`<div>행 좌측 인디케이터</div><div class="swatch-row">${SWATCHES.map((s)=>`<button class="swatch" style="background:${s.bar||"#ffffff"}" data-bar="${s.bar}" data-tint="${s.tint}"></button>`).join("")}</div>`;document.getElementById("popoverHost").appendChild(pop);placePopoverDocSmart(pop,anchor,220,110);pop.querySelectorAll(".swatch").forEach((sw)=>sw.addEventListener("click",()=>{rec.indicator=sw.dataset.bar?{bar:sw.dataset.bar,tint:sw.dataset.tint}:"";rec.updatedBy=state.currentUser;rec.updatedAt=new Date().toISOString();recordHistory("예약","수정",`${rec.name} 행 색상 변경`,rec.branch);saveState();closePopovers();renderDashboard();toast("색상 변경됨");}));}
-    const allLogs = [...(credit.logs || [])].sort((a, b) => {
-  const dateCmp = String(b.at || "").localeCompare(String(a.at || ""));
-  if (dateCmp !== 0) return dateCmp;
-  const ta = Number((String(a.id || "").match(/(\d{10,})/) || [])[1] || 0);
-  const tb = Number((String(b.id || "").match(/(\d{10,})/) || [])[1] || 0);
-  return tb - ta;
-});
+    function openCustomerPopover(anchor,rec){
+      if(activePopoverAnchor===anchor){closePopovers();return;}
+      closePopovers();activePopoverAnchor=anchor;
+      const key=customerKey(rec);
+      const history=state.reservations.filter((r)=>!r.deletedAt&&customerKey(r)===key).sort((a,b)=>`${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+      const prevOrder=history.find((r)=>r.id!==rec.id);
+      const aff=state.customerAffiliations[key]||"";
+      const custNote=state.customerNotes[key]||"";
+      const credit=getCreditEntry(key);
+      const allLogs=[...(credit.logs||[])].sort((a,b)=>{
+        const dateCmp=String(b.at||"").localeCompare(String(a.at||""));
+        if(dateCmp!==0)return dateCmp;
+        const ta=Number((String(a.id||"").match(/(\d{10,})/)||[])[1]||0);
+        const tb=Number((String(b.id||"").match(/(\d{10,})/)||[])[1]||0);
+        return tb-ta;
+      });
+      let showAllLogs=false;
+      const pop=document.createElement("div");pop.className="popover customer-popover";document.getElementById("popoverHost").appendChild(pop);
+
+      function draw(){
+        const roAttr=isViewer()?"readonly":"";
+        const visibleLogs=showAllLogs?allLogs:allLogs.slice(0,3);
+        pop.innerHTML=`<div class="customer-header-bar"><div class="customer-name-tag-group"><span class="customer-name-title">${escapeHtml(rec.name)}</span><span class="customer-tag-divider"></span><input type="text" class="customer-aff-input" id="custAffInput" value="${escapeHtml(aff)}" placeholder="태그" ${roAttr} /></div><div class="customer-right-meta"><span>누적 ${history.length}회</span><span>${escapeHtml(formatPhoneHyphen(rec.phone))}</span></div><button type="button" class="btn" id="closeCustPop">✕</button></div><div class="customer-credit-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span>잔여 충전금</span><div style="display:inline-flex;align-items:center;gap:6px;"><strong style="color:var(--accent);">${fmtMoney(credit.balance||0)}원</strong>${allLogs.length>3?`<button type="button" class="btn" style="padding:1px 7px;font-size:10.5pt;" id="toggleCreditLogsBtn">${showAllLogs?"접기":`전체 ${allLogs.length}건`}</button>`:""}</div></div><div class="customer-credit-logs ${showAllLogs?"expanded":""}">${visibleLogs.map(formatCreditLogItem).join("")||`<div style="color:var(--muted);">이력 없음</div>`}</div></div><div class="customer-block"><div class="customer-label">주문 이력</div><div class="customer-menu-box"><div class="order-recent-strong">최근: ${escapeHtml(rec.menu||"없음")}</div><div class="order-prev-muted">이전: ${escapeHtml(prevOrder?(prevOrder.menu||"없음"):"이력 없음")}</div></div></div><div class="customer-block"><div class="customer-label">고객 메모</div><textarea class="customer-memo-ta" rows="3" id="custMemoInput" ${roAttr}>${escapeHtml(custNote)}</textarea></div><div style="display:flex;justify-content:flex-end;">${isViewer()?"":`<button type="button" class="btn btn-primary" id="saveCustMemo">저장</button>`}</div>`;
+        placePopoverDocSmart(pop,anchor,420,420);
+        pop.querySelector("#closeCustPop").addEventListener("click",closePopovers);
+        const tBtn=pop.querySelector("#toggleCreditLogsBtn");
+        if(tBtn)tBtn.addEventListener("click",(ev)=>{ev.stopPropagation();showAllLogs=!showAllLogs;draw();});
+        const sv=pop.querySelector("#saveCustMemo");
+        if(sv)sv.addEventListener("click",()=>{const na=pop.querySelector("#custAffInput").value.trim(),nm=pop.querySelector("#custMemoInput").value;state.customerAffiliations[key]=na;state.customerNotes[key]=nm;recordHistory("고객DB","수정",`${rec.name} 태그/메모 수정`);saveState();closePopovers();if(state.view==="crm")renderCRM();toast("저장됨");});
+      }
+      draw();
+    }
     function updateTodayNavAttention(){const tr=document.querySelector("tr.date-divider.is-today"),btn=document.getElementById("goTodayBtn");if(!tr||state.view!=="dashboard"){btn.classList.add("attention");return;}const r=tr.getBoundingClientRect(),tl=document.getElementById("stickyTop").offsetHeight;btn.classList.toggle("attention",r.bottom<tl||r.top>window.innerHeight);}
     function scrollToToday(){const ts=dateStrFromOffset(0),row=document.querySelector(`tbody.day-group[data-print-date="${ts}"] tr.date-divider`);if(row)window.scrollTo({top:Math.max(0,row.getBoundingClientRect().top+window.scrollY-document.getElementById("stickyTop").offsetHeight-8),behavior:"smooth"});updateTodayNavAttention();}
     function updateDuckStrip(){const today=dateStrFromOffset(0),stock=roundDuck(state.duckStock[state.branch]??20),ordered=roundDuck(state.reservations.filter((r)=>!r.deletedAt&&r.branch===state.branch&&r.date===today&&!["cancelled","noshow"].includes(r.attendanceStatus||"confirmed")).reduce((s,r)=>s+roundDuck(r.duck||0),0)),rem=Math.round((stock-ordered)*2)/2;document.getElementById("duckStockBtn").textContent=stock;document.getElementById("duckOrdered").textContent=ordered;const el=document.getElementById("duckRemaining");el.textContent=rem;el.className=rem<=0?"duck-rem-zero":rem<=3?"duck-rem-low":"duck-rem-ok";}
