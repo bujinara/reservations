@@ -1182,6 +1182,28 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     document.getElementById("qAddBtn").addEventListener("click",async()=>{if(isViewer())return;const pr=qPhoneEl.value.trim(),ch=state.inputMode==="phone"?"전화":"직접기입",chk=validateKoreanPhone(pr,ch);if(!chk.ok){toast(chk.reason,true);return;}const ad=Math.max(0,Number(document.getElementById("qAdults").value||0)),kd=Math.max(0,Number(document.getElementById("qKids").value||0)),nid="r_"+Date.now(),rName=qNameEl.value.trim()||"미입력",rDate=state.qDate||dateStrFromOffset(0);state.reservations.push({id:nid,branch:state.branch,date:rDate,time:state.qTime,pax:ad+kd,kids:kd,room:state.qRoom,duck:roundDuck(state.qDuck),name:rName,phone:formatPhoneHyphen(pr)||"-",menu:document.getElementById("qMenu").value.trim(),memo:qMemoEl.value.trim(),deposit:parseMoney(qDepEl.value),paymentStatus:"unpaid",channel:ch,externalSource:state.inputMode==="phone"?"phone":"manual",externalId:nid,createdBy:state.currentUser||"미지정",updatedBy:state.currentUser||"미지정",updatedAt:new Date().toISOString(),deletedAt:null,customFields:{},etc:"",indicator:"",attendanceStatus:"confirmed"});await recordHistory("예약","생성",`${rName} (${rDate} ${state.qTime}, ${ad+kd}명, ${ch})`);saveState();renderDashboard();toast("예약 등록됨");});
 
     loadUsers(); setQDate(dateStrFromOffset(0)); initSummaryPickers();
+      let realtimeChannel = null;
+    function subscribeRealtimeUpdates() {
+      if (!sb || realtimeChannel) return;
+      realtimeChannel = sb
+        .channel("reservation_crm_live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "credit_logs" }, async () => {
+          await refreshCreditsAndCustomers();
+          if (state.view === "credits") renderCreditsPage();
+          if (state.view === "crm") renderCRM();
+          if (state.view === "summary") renderSummary();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "customers" }, async () => {
+          await refreshCreditsAndCustomers();
+          if (state.view === "crm") renderCRM();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "duck_stocks" }, async () => {
+          const { data } = await sb.from("duck_stocks").select("*");
+          (data || []).forEach((d) => { state.duckStock[d.branch] = Number(d.stock ?? 20); });
+          updateDuckStrip();
+        })
+        .subscribe();
+    }
     loadState().then(()=>{
       renderDashboard();
       if(!sb)toast("안내: SUPABASE_URL/KEY 미입력 상태(로컬 캐시 동작)",true);
