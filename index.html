@@ -715,8 +715,7 @@
 
     function seedData(){const nowIso=new Date().toISOString(),today=dateStrFromOffset(0);const sample=[{branch:"인천 본관",offset:-1,time:"19:00",pax:4,kids:0,room:"301",duck:1.5,name:"강도윤",phone:"010-5501-2211",menu:"북경오리 1.5",memo:"어제 방문 완료",deposit:50000,paymentStatus:"paid",channel:"네이버",etc:"",indicator:"",attendanceStatus:"visited"},{branch:"인천 본관",offset:0,time:"12:00",pax:4,kids:1,room:"303+4",duck:2.5,name:"김민수",phone:"010-4123-8891",menu:"북경오리 2.5",memo:"창가·갑각류 알레르기 / 백주 페어링 문의",deposit:50000,paymentStatus:"paid",channel:"네이버",etc:"단골",indicator:"",attendanceStatus:"confirmed"},{branch:"인천 본관",offset:0,time:"13:30",pax:3,kids:0,room:"홀",duck:1,name:"오지호",phone:"032-555-1234",menu:"짜장·탕수육",memo:"유선 예약",deposit:0,paymentStatus:"paid",channel:"직접기입",etc:"",indicator:"",attendanceStatus:"visited"},{branch:"인천 본관",offset:0,time:"18:30",pax:2,kids:0,room:"2층창가",duck:1.5,name:"이서연",phone:"010-9921-3340",menu:"코스 A 2인",memo:"기념일 케이크 지참 · 창가 끝자리 희망",deposit:30000,paymentStatus:"paid",channel:"캐치테이블",etc:"",indicator:"",attendanceStatus:"confirmed"},{branch:"인천 본관",offset:1,time:"19:00",pax:6,kids:2,room:"306+7",duck:2,name:"박지훈",phone:"010-2201-7712",menu:"오리 2마리 선주문",memo:"[AI요약] 6명 룸 요청",deposit:100000,paymentStatus:"unpaid",channel:"전화",etc:"확인필요",indicator:"",attendanceStatus:"confirmed"},{branch:"인천 신관",offset:0,time:"13:00",pax:3,kids:1,room:"일반",duck:1.5,name:"최유진",phone:"010-7319-5501",menu:"유아세트 1",memo:"유아의자 1개",deposit:0,paymentStatus:"unpaid",channel:"네이버",etc:"",indicator:"",attendanceStatus:"confirmed"},{branch:"서울 연희점",offset:1,time:"19:30",pax:5,kids:0,room:"룸요청",duck:1,name:"정우성",phone:"02-332-8899",menu:"VIP 코스",memo:"비즈니스 미팅",deposit:100000,paymentStatus:"paid",channel:"캐치테이블",etc:"VIP",indicator:"",attendanceStatus:"confirmed"}];state.reservations=sample.map((s,idx)=>({id:"r_"+idx,date:dateStrFromOffset(s.offset),externalSource:s.channel==="네이버"?"naver":s.channel==="캐치테이블"?"catchtable":s.channel==="전화"?"phone":"manual",externalId:"seed_"+idx,createdBy:"매니저A",updatedBy:"매니저A",updatedAt:nowIso,deletedAt:null,customFields:{},...s}));state.customerAffiliations={"p:01041238891":"인천상공회의소","p:01099213340":"별명·단골","p:023328899":"연희파트너스"};state.customerNotes={"p:01041238891":"조용한 룸 선호, 백주·고량주 페어링 관심 높음.","p:01099213340":"기념일 예약 잦음, 디저트 플레이팅 요청 메모 남기기."};state.customerCredits={"p:01041238891":{balance:500000,logs:[{id:"l_1",type:"charge",amount:500000,branch:"인천 본관",memo:"VIP충전",at:"2026-12-10",cancelled:false,editedFields:{}}]}};state.manualCustomers={};state.duckStock={"인천 본관":20,"인천 신관":15,"서울 연희점":15};state.branchNotes={"인천 본관":"오리 소진 시 홀팀장 보고","인천 신관":"","서울 연희점":""};state.branchNotices={"인천 본관":[{id:"n_1",text:"오늘 19시 303+4 VIP 세팅 완료",createdAt:today,updatedAt:today},{id:"n_2",text:"입금 확인 후 알림톡 발송",createdAt:today,updatedAt:today}],"인천 신관":[],"서울 연희점":[]};state.auditLogs=[{id:"h_seed",at:formatDateTimeNow(),actor:"시스템",role:"시스템",branch:"전체",target:"예약",action:"생성",detail:"초기 샘플 데이터 로드"}];}
     function applySavedPayload(saved){if(!saved||!Array.isArray(saved.reservations))return false;state.reservations=saved.reservations.map((r)=>({...r,attendanceStatus:r.attendanceStatus||(r.visited?"visited":"confirmed"),paymentStatus:r.paymentStatus||(r.paid?"paid":"unpaid"),externalSource:r.externalSource||"manual",externalId:r.externalId||r.id,createdBy:r.createdBy||"매니저A",updatedBy:r.updatedBy||"매니저A",updatedAt:r.updatedAt||new Date().toISOString(),deletedAt:r.deletedAt||null,customFields:r.customFields||{}}));state.customerAffiliations=saved.customerAffiliations||{};state.customerNotes=saved.customerNotes||{};state.customerCredits=saved.customerCredits||{};Object.entries(state.customerCredits).forEach(([k,entry])=>{entry.logs=(entry.logs||[]).map((l,i)=>({...l,id:l.id||`${k}_${i}`,cancelled:Boolean(l.cancelled),editedFields:l.editedFields||{}}));recalculateCreditBalance(k);});state.manualCustomers=saved.manualCustomers||{};state.userColumnConfigs=(saved.colSchemaVersion===COL_SCHEMA_VERSION&&saved.userColumnConfigs)||state.userColumnConfigs;state.duckStock={...state.duckStock,...(saved.duckStock||{})};state.branchNotes={...state.branchNotes,...(saved.branchNotes||{})};state.branchNotices={...state.branchNotices,...(saved.branchNotices||{})};state.noticeReadMap=saved.noticeReadMap||{};state.auditLogs=Array.isArray(saved.auditLogs)?saved.auditLogs:[];if(saved.branch&&state.duckStock[saved.branch]!==undefined)state.branch=saved.branch;if(typeof saved.hidePast==="boolean")state.hidePast=saved.hidePast;return true;}
-    async function loadState(){
-    }
+        async function loadState(){
       try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)applySavedPayload(JSON.parse(raw));}catch(e){}
       if(sb){
         const [resQ,custQ,credQ,duckQ,noteQ,noticeQ,histQ]=await Promise.all([
@@ -739,6 +738,33 @@
       }else if(!state.reservations.length){seedData();saveState();}
     }
 
+    async function refreshCreditsAndCustomers(){
+      if(!sb)return;
+      const [custQ,credQ]=await Promise.all([
+        sb.from("customers").select("*"),
+        sb.from("credit_logs").select("*").order("at",{ascending:false})
+      ]);
+      if(custQ.error||credQ.error)return;
+      const nextCredits={};
+      (custQ.data||[]).forEach((c)=>{
+        state.manualCustomers[c.customer_key]={name:c.name,phone:c.phone};
+        if(c.tag)state.customerAffiliations[c.customer_key]=c.tag;
+        if(c.memo)state.customerNotes[c.customer_key]=c.memo;
+        nextCredits[c.customer_key]={balance:Number(c.credit_balance||0),logs:[]};
+      });
+      (credQ.data||[]).forEach((l)=>{
+        const key=l.customer_key;
+        if(!nextCredits[key])nextCredits[key]={balance:0,logs:[]};
+        nextCredits[key].logs.push({
+          id:l.id,type:l.type,amount:Number(l.amount||0),branch:l.branch,memo:l.memo||"",
+          name:state.manualCustomers[key]?.name||"",phone:state.manualCustomers[key]?.phone||"",
+          at:l.at,cancelled:Boolean(l.cancelled),editedFields:l.edited_fields||{}
+        });
+      });
+      Object.keys(nextCredits).forEach((k)=>recalculateCreditBalance(k));
+      state.customerCredits=nextCredits;
+      try{localStorage.setItem(STORAGE_KEY,JSON.stringify(buildStoragePayload()));}catch(e){}
+    }
     function exportBackupJson(){if(!isAdmin()){toast("관리자 권한이 필요합니다.",true);return;}const blob=new Blob([JSON.stringify(buildStoragePayload(),null,2)],{type:"application/json;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`reservation_crm_백업_${dateStrFromOffset(0)}.json`;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);toast("JSON 백업 다운로드됨");}
     function handleImportJsonFile(file){if(!isAdmin()||!file)return;const reader=new FileReader();reader.onload=()=>{try{const p=JSON.parse(String(reader.result||""));if(!applySavedPayload(p)){toast("올바른 JSON이 아닙니다.",true);return;}recordHistory("예약","수정","JSON 백업 복원");saveState();renderDashboard();toast("JSON 복원 완료");}catch(e){toast("JSON 복원 오류",true);}};reader.readAsText(file,"utf-8");}
     function initSummaryPickers(){const t=dateStrFromOffset(0);state.sumDate=state.sumDate||t;state.sumWeek=state.sumWeek||getIsoWeekStr(t);state.sumMonth=state.sumMonth||t.slice(0,7);state.sumStart=state.sumStart||dateStrFromOffset(-3);state.sumEnd=state.sumEnd||dateStrFromOffset(3);["sumDateInput","sumWeekInput","sumMonthInput","sumStartInput","sumEndInput"].forEach((id,i)=>{document.getElementById(id).value=[state.sumDate,state.sumWeek,state.sumMonth,state.sumStart,state.sumEnd][i];});}
@@ -985,8 +1011,26 @@ pop.querySelector("#saveCreditBtn").addEventListener("click", async () => {
     function renderHistory(){if(!isAdmin())return;syncRoleUI();const rows=getFilteredHistoryRows();document.getElementById("historyCountText").textContent=`총 ${rows.length}건`;document.getElementById("historyBody").innerHTML=rows.map((h)=>{const bCls=h.action==="생성"?"h-create":h.action==="삭제"||h.action==="취소"?"h-delete":h.action==="복구"?"h-restore":"h-update";return`<tr><td class="center">${escapeHtml(h.at)}</td><td class="center">${escapeHtml(h.actor)} <span style="color:var(--muted);">(${escapeHtml(h.role)})</span></td><td class="center">${escapeHtml(h.branch)}</td><td class="center">${escapeHtml(h.target)}</td><td class="center"><span class="h-badge ${bCls}">${escapeHtml(h.action)}</span></td><td>${escapeHtml(h.detail)}</td></tr>`;}).join("")||`<tr><td colspan="6" class="center" style="color:var(--muted);padding:16px;">표시할 이력이 없습니다.</td></tr>`;}
     function exportHistoryCsv(){if(!isAdmin())return;const rows=getFilteredHistoryRows(),h=["일시","계정","권한","지점","대상","작업","변경 내용"],lines=[h.map(escapeCsvCell).join(",")];rows.forEach((r)=>lines.push([r.at,r.actor,r.role,r.branch,r.target,r.action,r.detail].map(escapeCsvCell).join(",")));const blob=new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`History_${dateStrFromOffset(0)}.csv`;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);}
 
-    function switchView(v){if(isViewer()&&v!=="dashboard"){toast("보기용 권한은 예약목록만 볼 수 있습니다.",true);return;}if(v==="history"&&!isAdmin()){toast("관리자 권한이 필요합니다.",true);return;}state.view=v;document.body.dataset.view=v;closePopovers();document.querySelectorAll(".nav-tab").forEach((b)=>b.classList.toggle("active",b.dataset.view===v));document.getElementById("historyNavBtn").classList.toggle("active",v==="history");["dashboard","summary","crm","credits","history"].forEach((id)=>document.getElementById("view-"+id).classList.toggle("hidden",v!==id));["quickBar","duckStrip","fixedTheadWrap"].forEach((id)=>document.getElementById(id).classList.toggle("hidden",v!=="dashboard"));syncChannelBanner();if(v==="dashboard")renderDashboard();if(v==="summary")renderSummary();if (v === "crm" || v === "credits" || v === "summary") {
-  refreshCreditsAndCustomers().then(() => {if(v==="crm")renderCRM();if(v==="credits")renderCreditsPage();if(v==="history")renderHistory();updateTodayNavAttention();}
+        function switchView(v){
+      if(isViewer()&&v!=="dashboard"){toast("보기용 권한은 예약목록만 볼 수 있습니다.",true);return;}
+      if(v==="history"&&!isAdmin()){toast("관리자 권한이 필요합니다.",true);return;}
+      state.view=v;document.body.dataset.view=v;closePopovers();
+      document.querySelectorAll(".nav-tab").forEach((b)=>b.classList.toggle("active",b.dataset.view===v));
+      document.getElementById("historyNavBtn").classList.toggle("active",v==="history");
+      ["dashboard","summary","crm","credits","history"].forEach((id)=>document.getElementById("view-"+id).classList.toggle("hidden",v!==id));
+      ["quickBar","duckStrip","fixedTheadWrap"].forEach((id)=>document.getElementById(id).classList.toggle("hidden",v!=="dashboard"));
+      syncChannelBanner();
+      if(v==="dashboard")renderDashboard();
+      if(v==="crm"||v==="credits"||v==="summary"){
+        refreshCreditsAndCustomers().then(()=>{
+          if(v==="crm")renderCRM();
+          if(v==="credits")renderCreditsPage();
+          if(v==="summary")renderSummary();
+        });
+      }
+      if(v==="history")renderHistory();
+      updateTodayNavAttention();
+    }
     function setInputMode(m){state.inputMode=m;const b=document.getElementById("modeToggleBtn"),bar=document.getElementById("quickBar"),pi=document.getElementById("iconPhone"),ei=document.getElementById("iconPen");if(m==="direct"){b.className="mode-icon-btn mode-pen";bar.classList.add("direct-mode");bar.classList.remove("ringing");pi.classList.add("hidden");ei.classList.remove("hidden");toast("수기입력 모드");}else{b.className="mode-icon-btn mode-phone";bar.classList.remove("direct-mode");pi.classList.remove("hidden");ei.classList.add("hidden");toast("전화예약 모드");}}
     function clearQuickInputs(){qPhoneEl.value="";qPhoneEl.classList.remove("field-invalid");qNameEl.value="";qNameEl.classList.remove("field-invalid");confirmedMatchRec=null;candidates=[];qMatchBox.classList.add("hidden");qVisitBadge.classList.add("hidden");qResetNameBtn.classList.add("hidden");document.getElementById("qMenu").value="";qMemoEl.value="";autoResize(qMemoEl,32);document.getElementById("qAdults").value="4";document.getElementById("qKids").value="0";state.qDuck=0;document.getElementById("qDuckBtn").textContent="0";qDepEl.value="0";document.getElementById("quickBar").classList.remove("ringing");toast("입력칸이 지워졌습니다.");}
 
@@ -1012,7 +1056,7 @@ pop.querySelector("#saveCreditBtn").addEventListener("click", async () => {
     document.getElementById("resetChannelBannerBtn").addEventListener("click",()=>{state.channel="전체";document.querySelectorAll("#channelFilters .pill").forEach((x)=>x.classList.toggle("active",x.dataset.channel==="전체"));renderDashboard();});
     document.getElementById("goTodayBtn").addEventListener("click",()=>{if(state.view!=="dashboard")switchView("dashboard");scrollToToday();});
     document.getElementById("branchMenuToggle").addEventListener("click",()=>{state.branchMenuOpen=!state.branchMenuOpen;document.body.classList.toggle("branch-menu-open",state.branchMenuOpen);document.getElementById("branchTabs").classList.toggle("expanded",state.branchMenuOpen);document.getElementById("branchMenuToggle").classList.toggle("open",state.branchMenuOpen);});
-    document.querySelectorAll("#branchTabs .branch-label-btn").forEach((b)=>b.addEventListener("click",()=>{state.branch=b.dataset.branch;state.branchMenuOpen=false;document.body.classList.remove("branch-menu-open");document.querySelectorAll("#branchTabs .branch-label-btn").forEach((x)=>x.classList.toggle("active",x===b));document.getElementById("branchTabs").classList.remove("expanded");document.getElementById("branchMenuToggle").classList.remove("open");tickerIdx=0;saveState();await refreshCreditsAndCustomers();renderDashboard();if(state.view==="summary")renderSummary();if(state.view==="credits")renderCreditsPage();}));
+    document.querySelectorAll("#branchTabs .branch-label-btn").forEach((b)=>b.addEventListener("click",async()=>{state.branch=b.dataset.branch;state.branchMenuOpen=false;document.body.classList.remove("branch-menu-open");document.querySelectorAll("#branchTabs .branch-label-btn").forEach((x)=>x.classList.toggle("active",x===b));document.getElementById("branchTabs").classList.remove("expanded");document.getElementById("branchMenuToggle").classList.remove("open");tickerIdx=0;saveState();await refreshCreditsAndCustomers();renderDashboard();if(state.view==="summary")renderSummary();if(state.view==="credits")renderCreditsPage();}));
     document.querySelectorAll("#channelFilters .pill").forEach((b)=>b.addEventListener("click",()=>{state.channel=b.dataset.channel;document.querySelectorAll("#channelFilters .pill").forEach((x)=>{x.classList.toggle("active",x===b);x.classList.remove("pulse-hit");});b.classList.add("pulse-hit");setTimeout(()=>b.classList.remove("pulse-hit"),220);renderDashboard();}));
     document.getElementById("searchInput").addEventListener("input",(e)=>{state.search=e.target.value;if(state.view==="crm")renderCRM();else if(state.view==="credits")renderCreditsPage();else renderDashboard();});
     document.getElementById("creditManageBtn").addEventListener("click",(e)=>{e.stopPropagation();openCreditManagePopover(e.currentTarget);});
