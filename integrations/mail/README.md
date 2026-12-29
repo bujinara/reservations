@@ -26,5 +26,8 @@ Gmail → Google Apps Script(5분마다) → Supabase → 대시보드
 - **중복:** 메일 하나하나의 ID로 구분하므로 Gmail에서 대화로 묶여 있어도 됩니다.
 - **확인 필요:** 해석하지 못했거나 짝이 되는 예약이 없는 메일은 Gmail에서 별표가 붙습니다. 기록은 `select * from private.mail_ingest_log where result like 'review%'`로 봅니다.
 
+- **오리:** 북경오리 대(大)는 1마리, 소(小)는 0.5마리로 계산합니다.
+- **예약금:** 네이버 결제완료는 '입금완료', 환불완료는 '환불완료'로 표시합니다.
+
 ## 테스트
 `node integrations/mail/test.js`

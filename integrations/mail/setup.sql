@@ -32,7 +32,8 @@ begin
      order by (x.external_id = ext) desc limit 1 for update;
     found_row := found;
     auto := jsonb_build_object('name', p_event->>'name', 'phone', p_event->>'phone', 'room', p_event->>'room',
-      'menu', p_event->>'menu', 'memo', p_event->>'memo', 'deposit', p_event->'deposit', 'payment_status', p_event->>'paymentStatus');
+      'menu', p_event->>'menu', 'memo', p_event->>'memo', 'deposit', p_event->'deposit', 'payment_status', p_event->>'paymentStatus',
+      'duck', coalesce(p_event->'duck', '0'));
 
     if k = 'cancel' then
       if not found_row then
@@ -51,7 +52,7 @@ begin
     elsif not found_row then
       r := jsonb_populate_record(null::public.reservations, auto || jsonb_build_object(
         'id', src || '_' || md5(ext), 'branch', p_event->>'branch', 'date', p_event->>'date', 'time', p_event->>'time',
-        'pax', p_event->'pax', 'kids', p_event->'kids', 'duck', 0, 'channel', p_event->>'channel', 'external_source', src, 'external_id', ext,
+        'pax', p_event->'pax', 'kids', p_event->'kids', 'channel', p_event->>'channel', 'external_source', src, 'external_id', ext,
         'etc', '', 'attendance_status', 'confirmed',
         'custom_fields', jsonb_build_object('_mail', jsonb_build_object('at', received, 'auto', auto,
           'ids', to_jsonb(array_remove(array[ext, prev], null))))));
@@ -70,12 +71,12 @@ begin
       old_auto := coalesce(r.custom_fields->'_mail'->'auto', '{}');
       patch := jsonb_build_object('date', p_event->>'date', 'time', p_event->>'time', 'pax', p_event->'pax', 'kids', p_event->'kids',
         'branch', p_event->>'branch');
-      foreach f in array array['name', 'phone', 'room', 'menu', 'memo', 'deposit', 'payment_status'] loop
+      foreach f in array array['name', 'phone', 'room', 'menu', 'memo', 'deposit', 'payment_status', 'duck'] loop
         if to_jsonb(r)->f is not distinct from old_auto->f then patch := patch || jsonb_build_object(f, auto->f); end if;
       end loop;
       r := jsonb_populate_record(r, patch);
       update public.reservations set branch = r.branch, date = r.date, time = r.time, pax = r.pax, kids = r.kids, name = r.name, phone = r.phone,
-        room = r.room, menu = r.menu, memo = r.memo, deposit = r.deposit, payment_status = r.payment_status,
+        room = r.room, menu = r.menu, memo = r.memo, deposit = r.deposit, payment_status = r.payment_status, duck = r.duck,
         external_id = ext, attendance_status = 'confirmed', deleted_at = null,
         custom_fields = coalesce(r.custom_fields, '{}') || jsonb_build_object('_mail', jsonb_build_object('at', received, 'auto', auto,
           'ids', coalesce(r.custom_fields->'_mail'->'ids', '[]') || to_jsonb(ext))),

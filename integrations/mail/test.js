@@ -10,9 +10,9 @@ const N = {
 const C = (m) => `차이나타운 연경 본관 담당자님!\n캐치테이블에서 ${m}.\n예약정보\n날짜\t2026년 12월 30일(수)\t시간\t오후 5:00\n인원\t2명\t테이블타입\t홀(홀 2)\n요청사항\t테스트입니다!\n고객정보\n이름\t홍길동(신규)\n전화번호\t010-0000-0000`;
 const has = (got, want) => assert.deepStrictEqual(Object.fromEntries(Object.keys(want).map((k) => [k, got[k]])), want, JSON.stringify(got));
 
-test("네이버 확정", () => has(parse(...N.new), { kind: "new", branch: "서울 연희점", externalId: "1000000001", name: "김*수", date: "2026-12-31", time: "13:00", pax: 4, kids: 0, room: "룸요청", deposit: 100000, paymentStatus: "paid", menu: "식사이용권 4", memo: "땅콩 알레르기\n인원 추가될 수 있어요. 본관 말고 연희점 맞죠?" }));
+test("네이버 확정", () => has(parse(...N.new), { kind: "new", branch: "서울 연희점", externalId: "1000000001", name: "김*수", date: "2026-12-31", time: "13:00", pax: 4, kids: 0, room: "룸요청", deposit: 100000, paymentStatus: "paid", menu: "식사이용권 4", duck: 0, memo: "땅콩 알레르기\n인원 추가될 수 있어요. 본관 말고 연희점 맞죠?" }));
 test("네이버 변경", () => has(parse(...N.change), { kind: "change", branch: "인천 신관", externalId: "1000000003", previousId: "1000000002", date: "2026-12-30", time: "19:30", pax: 5, room: "일반", deposit: 0, paymentStatus: "unpaid", memo: "테스트 입니다." }));
-test("네이버 취소", () => has(parse(...N.cancel), { kind: "cancel", branch: "서울 연희점", externalId: "1000000004", date: "2027-01-29", time: "20:30", pax: 5, kids: 2, deposit: 100000, paymentStatus: "refunded", menu: "식사이용권 4, 북경오리(大) 1, 북경오리(小) 1", memo: "", cancelReason: "테스트입니다." }));
+test("네이버 취소", () => has(parse(...N.cancel), { kind: "cancel", branch: "서울 연희점", externalId: "1000000004", date: "2027-01-29", time: "20:30", pax: 5, kids: 2, deposit: 100000, paymentStatus: "refunded", menu: "식사이용권 4, 북경오리(大) 1, 북경오리(小) 1", duck: 1.5, memo: "", cancelReason: "테스트입니다." }));
 test("캐치테이블 신규/취소는 같은 예약으로 연결", () => {
   const a = parse("", C("신규예약이 접수되었습니다")), b = parse("", C("예약이 취소되었습니다"));
   has(a, { kind: "new", branch: "인천 본관", name: "홍길동", phone: "010-0000-0000", date: "2026-12-30", time: "17:00", pax: 2, room: "홀", memo: "테스트입니다!" });

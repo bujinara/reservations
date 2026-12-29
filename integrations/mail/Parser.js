@@ -75,6 +75,7 @@ function parseNaver_(subject, cells) {
   ev.deposit = lastWon_(price);
   ev.paymentStatus = /환불완료/.test(status) ? "refunded" : /결제완료/.test(status) ? "paid" : "unpaid";
   ev.menu = menuFrom_(price);
+  ev.duck = duckFrom_(price);
   ev.memo = memoAt >= 0 && labelValue_(sec[memoAt], "요청사항") !== null ? freeText_(sec.slice(memoAt), "요청사항") : "";
   ev.cancelReason = memoAt >= 0 && labelValue_(sec[memoAt], "취소사유") !== null ? freeText_(sec.slice(memoAt), "취소사유") : "";
   return check_(ev);
@@ -106,6 +107,7 @@ function parseCatch_(subject, cells) {
   ev.phone = phone[0];
   ev.room = mapRoom_(field_(info, "테이블타입", labels));
   ev.menu = "";
+  ev.duck = 0;
   ev.deposit = 0;
   ev.paymentStatus = "unpaid";
   ev.memo = memoAt < 0 ? "" : freeText_(sec.slice(memoAt), "요청사항");
@@ -181,6 +183,14 @@ function menuFrom_(price) {
     if (!m || /^(성인|어린이|영유아|유아|아동)$/.test(m[1].trim())) return "";
     return m[1].replace(/\s*예약$/, "").trim() + " " + m[2];
   }).filter(String).join(", ");
+}
+/** 북경오리 대(大)=1마리, 소(小)=0.5마리 */
+function duckFrom_(price) {
+  var total = 0;
+  price.split("=")[0].replace(/오리\s*\(\s*([大小대소])\s*\)[^+(]*\((\d+)\)/g, function (_, size, n) {
+    total += Number(n) * (/[大대]/.test(size) ? 1 : 0.5);
+  });
+  return total;
 }
 function check_(ev) {
   if (!ev.name) throw new Error("이름 없음");
