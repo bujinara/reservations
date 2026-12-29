@@ -77,7 +77,7 @@ function hidePhone_(s) { return String(s || "").replace(/\+?\d{2,4}[\s.-]?\d{3,4
 function maskEvent_(ev) {
   if (ev.name) ev.name = ev.name.charAt(0) + "**";
   if (ev.phone) ev.phone = hidePhone_(ev.phone);
-  if (ev.source === "catchtable") ev.externalId = "(가림)";
+  if (/\|/.test(ev.externalId)) ev.externalId = "(가림)"; // 전화번호가 들어간 임시 번호
   ev.memo = hidePhone_(ev.memo);
   ev.cancelReason = hidePhone_(ev.cancelReason);
   return ev;

@@ -16,7 +16,8 @@ var ROOM_RULES = [
 ];
 // 요청사항 뒤에 붙는 안내문의 시작으로 보이는 줄
 var FOOTER = /^(https?:\/\/|※|본 메일은|이 메일은|발신전용|copyright|ⓒ|©|<https?:|\[?image:|예약\s*내역\s*(확인|보기|바로가기)|자세히 보기)/i;
-var NAVER_LABELS = ["예약번호", "예약상품", "이용일시", "결제상태", "결제수단", "결제예상금액", "환불금액", "환불수수료", "결제금액"];
+var NAVER_LABELS = ["예약번호", "예약상품", "이용일시", "결제상태", "결제수단", "결제예상금액", "환불금액", "환불수수료", "결제금액", "매장방문결제"];
+var CATCH_LABELS = ["날짜", "시간", "인원", "테이블타입", "요청사항", "메뉴", "예약금", "예약 등록", "이름", "전화번호", "이메일", "고객메모"];
 
 function parseReservationMail(subject, body) {
   try {
@@ -24,7 +25,7 @@ function parseReservationMail(subject, body) {
     var cells = toCells_(body);
     var head = cells.slice(0, 12).join(" ");
     if (/네이버\s*예약/.test(subject)) return parseNaver_(subject, cells);
-    if (/캐치테이블/.test(subject + " " + head)) return parseCatch_(subject, cells);
+    if (/캐치테이블/.test(subject + " " + head)) return parseCatch_(subject, body);
     throw new Error("네이버/캐치테이블 메일이 아닙니다");
   } catch (e) {
     return { kind: "unparsed", reason: String(e.message || e) };
@@ -72,8 +73,9 @@ function parseNaver_(subject, cells) {
 
   var status = field_(info, "결제상태", NAVER_LABELS);
   var price = field_(info, "결제금액", NAVER_LABELS) || field_(info, "결제예상금액", NAVER_LABELS);
-  ev.deposit = lastWon_(price);
   ev.paymentStatus = /환불완료/.test(status) ? "refunded" : /결제완료/.test(status) ? "paid" : "unpaid";
+  // "매장방문결제"의 결제예상금액은 예약금이 아니라 매장에서 받을 음식값이므로 제외
+  ev.deposit = ev.paymentStatus === "unpaid" ? 0 : lastWon_(price);
   ev.menu = menuFrom_(price);
   ev.duck = duckFrom_(price);
   ev.memo = memoAt >= 0 && labelValue_(sec[memoAt], "요청사항") !== null ? freeText_(sec.slice(memoAt), "요청사항") : "";
@@ -81,7 +83,9 @@ function parseNaver_(subject, cells) {
   return check_(ev);
 }
 
-function parseCatch_(subject, cells) {
+function parseCatch_(subject, body) {
+  // 실제 메일은 "*날짜* 2026년 ... *시간* 오후 8:00"처럼 항목이 별표로 감싸져 한 줄에 이어짐
+  var cells = toCells_(String(body).replace(new RegExp("\\*\\s*(" + CATCH_LABELS.join("|") + ")\\s*\\*", "g"), "\n$1\n").replace(/\*/g, ""));
   var infoAt = cells.indexOf("예약정보");
   var custAt = cells.lastIndexOf("고객정보");
   if (infoAt < 0 || custAt <= infoAt) throw new Error("예약정보/고객정보 구역 없음");
@@ -93,7 +97,9 @@ function parseCatch_(subject, cells) {
 
   var sec = cells.slice(infoAt + 1, custAt), memoAt = firstLabel_(sec, ["요청사항"]);
   var info = memoAt < 0 ? sec : sec.slice(0, memoAt), cust = cells.slice(custAt + 1);
-  var labels = ["날짜", "시간", "인원", "테이블타입"], custLabels = ["이름", "전화번호"];
+  var memoEnd = sec.length;
+  ["예약 등록", "예약금", "메뉴"].forEach(function (l) { var i = sec.lastIndexOf(l); if (i > memoAt && i < memoEnd) memoEnd = i; });
+  var extra = sec.slice(memoEnd), labels = CATCH_LABELS, custLabels = CATCH_LABELS;
   var ev = {
     kind: kind, source: "catchtable", channel: "캐치테이블",
     branch: findBranch_(subject + " " + headCells.join(" ")),
@@ -108,20 +114,21 @@ function parseCatch_(subject, cells) {
   if (!phone) throw new Error("전화번호 없음");
   ev.phone = phone[0];
   ev.room = mapRoom_(field_(info, "테이블타입", labels));
-  ev.menu = "";
-  ev.duck = 0;
-  ev.deposit = 0;
+  ev.menu = field_(extra, "메뉴", labels);
+  ev.duck = catchDuck_(ev.menu, ev.pax);
+  ev.deposit = lastWon_(field_(extra, "예약금", labels));
   ev.paymentStatus = "unpaid";
-  ev.memo = memoAt < 0 ? "" : freeText_(sec.slice(memoAt), "요청사항");
-  // 메일에 예약번호가 없어 "지점+날짜+시간+전화번호"를 예약번호 대신 사용
-  ev.externalId = [ev.branch, ev.date, ev.time, ev.phone.replace(/\D/g, "")].join("|");
+  ev.memo = memoAt < 0 ? "" : freeText_(sec.slice(memoAt, memoEnd), "요청사항");
+  // 관리자 페이지 링크의 seq가 예약번호. 없으면 "지점+날짜+시간+전화번호"를 대신 사용
+  var seq = String(body).match(/reserv\/view\?seq=(\d+)/);
+  ev.externalId = seq ? seq[1] : [ev.branch, ev.date, ev.time, ev.phone.replace(/\D/g, "")].join("|");
   return check_(ev);
 }
 
 // ---- 도우미 ----
 function toCells_(body) {
-  return String(body || "").replace(/[\u00a0\u3000]/g, " ").replace(/[\u200b-\u200d\ufeff]/g, "")
-    .split(/[\r\n\t]+/).map(function (s) { return s.replace(/ +/g, " ").replace(/^[\s*]+|[\s*]+$/g, ""); }).filter(String);
+  return String(body || "").replace(/<!--[\s\S]*?-->/g, "\n").replace(/[\u00a0\u3000]/g, " ").replace(/[\u200b-\u200d\ufeff]/g, "")
+    .split(/[\r\n\t]+/).map(function (s) { return s.replace(/ +/g, " ").replace(/^[\s*]+|[\s*]+$/g, ""); }).filter(function (s) { return s && !/^-{3,}$/.test(s); });
 }
 /** 칸이 해당 항목이면 같은 칸의 값(없으면 ""), 아니면 null */
 function labelValue_(cell, label) {
@@ -191,6 +198,14 @@ function duckFrom_(price) {
   var total = 0;
   price.split("=")[0].replace(/오리\s*\(\s*([大小대소]|한\s*마리|반\s*마리)\s*\)[^+(]*\((\d+)\)/g, function (_, size, n) {
     total += Number(n) * (/[大대한]/.test(size) ? 1 : 0.5);
+  });
+  return total;
+}
+/** 캐치테이블 "북경오리 한마리 X6": X 뒤 숫자가 예약 인원과 같으면 인원수로 보고 1개로 계산 */
+function catchDuck_(menu, pax) {
+  var total = 0;
+  menu.replace(/오리\s*\(?\s*(한\s*마리|반\s*마리|大|小)\s*\)?\s*X\s*(\d+)/gi, function (_, size, n) {
+    total += (Number(n) === pax ? 1 : Number(n)) * (/[한大]/.test(size) ? 1 : 0.5);
   });
   return total;
 }
