@@ -86,7 +86,9 @@ function parseCatch_(subject, cells) {
   var custAt = cells.lastIndexOf("고객정보");
   if (infoAt < 0 || custAt <= infoAt) throw new Error("예약정보/고객정보 구역 없음");
   var headCells = cells.slice(0, infoAt), head = headCells.join("").replace(/\s/g, "");
-  var kind = /예약이취소되었습니다/.test(head) ? "cancel" : /신규예약이접수되었습니다/.test(head) ? "new" : "";
+  var title = subject.replace(/\s/g, "");
+  var kind = /예약이취소되었습니다/.test(head) || /예약취소요청알림/.test(title) ? "cancel"
+    : /신규예약이접수되었습니다/.test(head) || /예약접수알림/.test(title) ? "new" : "";
   if (!kind) throw new Error("알 수 없는 캐치테이블 메일 종류(변경 메일은 샘플 필요)");
 
   var sec = cells.slice(infoAt + 1, custAt), memoAt = firstLabel_(sec, ["요청사항"]);
@@ -184,11 +186,11 @@ function menuFrom_(price) {
     return m[1].replace(/\s*예약$/, "").trim() + " " + m[2];
   }).filter(String).join(", ");
 }
-/** 북경오리 대(大)=1마리, 소(小)=0.5마리 */
+/** 북경오리 대(大)·한마리=1마리, 소(小)·반마리=0.5마리 */
 function duckFrom_(price) {
   var total = 0;
-  price.split("=")[0].replace(/오리\s*\(\s*([大小대소])\s*\)[^+(]*\((\d+)\)/g, function (_, size, n) {
-    total += Number(n) * (/[大대]/.test(size) ? 1 : 0.5);
+  price.split("=")[0].replace(/오리\s*\(\s*([大小대소]|한\s*마리|반\s*마리)\s*\)[^+(]*\((\d+)\)/g, function (_, size, n) {
+    total += Number(n) * (/[大대한]/.test(size) ? 1 : 0.5);
   });
   return total;
 }

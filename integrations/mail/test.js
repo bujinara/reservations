@@ -22,6 +22,12 @@ test("표의 칸이 줄바꿈이나 공백으로 풀려도 같은 결과", () =>
   for (const [s, b] of Object.values(N)) { assert.deepStrictEqual(parse(s, b.replace(/\t/g, "\n")), parse(s, b)); assert.deepStrictEqual(parse(s, b.replace(/\t/g, " ")), parse(s, b)); }
   assert.deepStrictEqual(parse("", C("신규예약이 접수되었습니다").replace(/\t/g, "\r\n\r\n")), parse("", C("신규예약이 접수되었습니다")));
 });
+test("북경오리 한마리/반마리", () => {
+  assert.equal(parse(N.new[0], N.new[1].replace("식사이용권(4)100,000원", "북경오리(한마리) (2)90,000원 + 북경오리(반마리)(1)50,000원")).duck, 2.5);
+});
+test("캐치테이블은 제목으로도 종류를 구분", () => {
+  assert.equal(parse("예약 접수 알림", C("안내")).kind, "new"); assert.equal(parse("예약 취소 요청 알림", C("안내")).kind, "cancel");
+});
 test("오전/오후 12시", () => {
   for (const [a, b] of [["오후 12:30", "12:30"], ["오전 12:30", "00:30"]]) assert.equal(parse(N.new[0], N.new[1].replace("오후 1:00", a)).time, b);
 });

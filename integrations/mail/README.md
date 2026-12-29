@@ -18,7 +18,6 @@ Gmail → Google Apps Script(5분마다) → Supabase → 대시보드
 1. Supabase SQL Editor에서 `setup.sql` 전체를 실행하고, 표시된 `INGEST_TOKEN`을 복사합니다.
 2. Apps Script의 프로젝트 설정 → 스크립트 속성에 다음을 입력합니다.
    - `INGEST_TOKEN`: 위에서 복사한 값
-   - `ALLOWED_SENDERS`: 미리보기에서 확인한 진짜 발신 주소(쉼표로 구분). 다른 주소에서 온 메일은 무시합니다.
 3. `install`을 실행합니다. 최근 7일 메일부터 처리합니다. 멈출 때는 `uninstall`을 실행합니다.
 
 ## 처리 규칙

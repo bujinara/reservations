@@ -1,7 +1,9 @@
 /**
  * Gmail → Supabase 예약 연동 (Google Apps Script)
- * 스크립트 속성: INGEST_TOKEN, ALLOWED_SENDERS(쉼표로 구분)
+ * 스크립트 속성: INGEST_TOKEN
  */
+// 이 주소에서 온 메일만 처리
+var SENDERS = ["naverbooking_noreply@navercorp.com", "no-reply@catchtable.co.kr"];
 // index.html과 같은 주소와 공개용 키
 var SUPABASE_URL = "https://bodizakmyuxmcarhkypj.supabase.co";
 var SUPABASE_KEY = "sb_publishable_nBZk7vzIcGkiMutC4NjBlA_P1lSVHZC";
@@ -14,9 +16,9 @@ function processReservationMails() {
   try {
     var props = PropertiesService.getScriptProperties(), last = Number(props.getProperty("LAST_OK"));
     if (!last) throw new Error("install()을 먼저 실행하세요");
-    var senders = allowedSenders_(), cache = CacheService.getScriptCache(), startedAt = Math.floor(Date.now() / 1000), since = last - OVERLAP_SEC;
-    var mails = findMessages_("after:" + since + " from:(" + senders.join(" OR ") + ")", 500)
-      .filter(function (m) { return m.getDate().getTime() / 1000 >= since && senders.indexOf(address_(m)) >= 0; });
+    var cache = CacheService.getScriptCache(), startedAt = Math.floor(Date.now() / 1000), since = last - OVERLAP_SEC;
+    var mails = findMessages_("after:" + since + " from:(" + SENDERS.join(" OR ") + ")", 500)
+      .filter(function (m) { return m.getDate().getTime() / 1000 >= since && SENDERS.indexOf(address_(m)) >= 0; });
     mails.forEach(function (m) {
       if (cache.get(m.getId())) return;
       var result = send_(m); // 통신 실패 시 예외 → LAST_OK가 그대로라 다음 실행에서 재시도
@@ -32,7 +34,7 @@ function processReservationMails() {
 
 /** 최초 1회 실행: 최근 7일 메일부터 처리 시작 (이미 처리한 메일은 건너뜀) */
 function install() {
-  config_("INGEST_TOKEN"); allowedSenders_();
+  config_("INGEST_TOKEN");
   uninstall();
   PropertiesService.getScriptProperties().setProperty("LAST_OK", String(Math.floor(Date.now() / 1000) - 7 * 86400));
   ScriptApp.newTrigger("processReservationMails").timeBased().everyMinutes(5).create();
@@ -51,13 +53,33 @@ function previewRecent() {
     console.log(address_(m) + " | " + m.getSubject() + "\n" + JSON.stringify(maskEvent_(parseReservationMail(m.getSubject(), m.getPlainBody()))));
   });
 }
+/**
+ * 진단: DB에 저장하지 않음.
+ * 1) 본문에 "테스트"가 있는 메일만 종류별로 하나씩 원문 구조를 표시 (전화번호 가림)
+ * 2) 네이버 메일의 예약상품·결제상태 종류만 모아서 표시 (고객 정보 없음)
+ */
+function diagnose() {
+  var seen = {}, kinds = {};
+  findMessages_("newer_than:7d from:(" + SENDERS.join(" OR ") + ")", 100).forEach(function (m) {
+    var cells = toCells_(m.getPlainBody()), naver = address_(m) === SENDERS[0];
+    if (naver) {
+      var kind = ["예약상품", "결제상태", "결제수단"].map(function (l) { return l + "=" + field_(cells, l, NAVER_LABELS.concat("요청사항", "취소사유")).slice(0, 40); }).join(" / ");
+      kinds[kind] = (kinds[kind] || 0) + 1;
+    }
+    var type = address_(m) + (/취소/.test(m.getSubject()) ? " 취소" : /변경/.test(m.getSubject()) ? " 변경" : " 신규");
+    if (seen[type] || !/테스트/.test(m.getPlainBody())) return;
+    seen[type] = true;
+    console.log("[" + type + "] " + JSON.stringify(cells.slice(0, 70).map(function (c) { return hidePhone_(c).slice(0, 150); })));
+  });
+  console.log(JSON.stringify(kinds, null, 1));
+}
+function hidePhone_(s) { return String(s || "").replace(/\+?\d{2,4}[\s.-]?\d{3,4}[\s.-]\d{4}|01\d{8,9}/g, "(번호 가림)"); }
 function maskEvent_(ev) {
-  var hidePhone = function (s) { return String(s || "").replace(/\+?\d[\d\s.-]{6,}\d/g, "(번호 가림)"); };
   if (ev.name) ev.name = ev.name.charAt(0) + "**";
-  if (ev.phone) ev.phone = hidePhone(ev.phone);
+  if (ev.phone) ev.phone = hidePhone_(ev.phone);
   if (ev.source === "catchtable") ev.externalId = "(가림)";
-  ev.memo = hidePhone(ev.memo);
-  ev.cancelReason = hidePhone(ev.cancelReason);
+  ev.memo = hidePhone_(ev.memo);
+  ev.cancelReason = hidePhone_(ev.cancelReason);
   return ev;
 }
 
@@ -86,9 +108,6 @@ function send_(m) {
 function address_(m) {
   var from = m.getFrom(), hit = from.match(/<([^<>]+)>\s*$/);
   return (hit ? hit[1] : from).trim().toLowerCase();
-}
-function allowedSenders_() {
-  return config_("ALLOWED_SENDERS").split(",").map(function (s) { return s.trim().toLowerCase(); }).filter(String);
 }
 function config_(key) {
   var v = PropertiesService.getScriptProperties().getProperty(key);
