@@ -49,6 +49,7 @@
     .login-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
     .login-field input { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; font-size: 18pt; text-align: center; letter-spacing: 0.35em; }
     .login-field input:disabled { background: #e5e5ea; color: var(--muted); cursor: not-allowed; }
+    .login-field input.store-input { font-size: 12pt; text-align: left; letter-spacing: normal; }
     .login-err { min-height: 20px; font-size: 10.5pt; color: var(--err); font-weight: 600; text-align: center; margin-bottom: 8px; }
     .login-actions { display: flex; gap: 6px; margin-top: 4px; }
     .login-close-btn { flex: 1; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font-size: 10.5pt; cursor: pointer; }
@@ -403,6 +404,16 @@
   </style>
 </head>
 <body data-branch="인천 본관" data-view="dashboard">
+  <div id="storeLoginBackdrop" class="login-backdrop hidden">
+    <form id="storeLoginForm" class="login-card">
+      <h2>매장 계정 로그인</h2>
+      <p class="login-sub">이 기기에서 처음 한 번만 로그인하면 됩니다.</p>
+      <div class="login-field"><input id="storeEmail" class="store-input" type="email" autocomplete="username" placeholder="이메일" required /></div>
+      <div class="login-field"><input id="storePassword" class="store-input" type="password" autocomplete="current-password" placeholder="비밀번호" required /></div>
+      <div id="storeLoginErr" class="login-err"></div>
+      <div class="login-actions"><button type="submit" id="storeLoginBtn" class="login-close-btn">로그인</button></div>
+    </form>
+  </div>
   <div id="loginBackdrop" class="login-backdrop hidden">
     <form id="loginForm" class="login-card" autocomplete="off" onsubmit="return false;">
       <h2>PIN 로그인</h2>
@@ -531,7 +542,7 @@
     const STORAGE_KEY="reservation_crm_dashboard_v2", SESSION_KEY="reservation_crm_session_v1", COL_SCHEMA_VERSION=5, USERS_STORAGE_KEY="reservation_crm_users_v1", PIN_LOCK_KEY="reservation_crm_pin_lock_v1", PIN_MAX_FAILS=5, PIN_LOCK_MS=30*1000;
     const DEFAULT_USERS=[{id:"admin",name:"관리자",role:"admin",pin:"123401"},{id:"managerA",name:"매니저A",role:"admin",pin:"111101"},{id:"staff1",name:"스태프1",role:"staff",pin:"222201"},{id:"hall",name:"홀직원",role:"staff",pin:"333301"},{id:"viewer1",name:"보기용",role:"viewer",pin:"444401"}];
     let users=[], pinLockTimer=null;
-    function loadUsers(){try{const raw=localStorage.getItem(USERS_STORAGE_KEY),p=raw?JSON.parse(raw):null;if(Array.isArray(p)&&p.length)users=p.filter((u)=>u&&u.id&&u.name&&/^\d{6}$/.test(String(u.pin||"")));}catch(e){}if(!users.length){users=DEFAULT_USERS.map((u)=>({...u}));saveUsers();}}
+    function loadUsers(){try{const raw=localStorage.getItem(USERS_STORAGE_KEY),p=raw?JSON.parse(raw):null;if(Array.isArray(p)&&p.length)users=p.filter((u)=>u&&u.id&&u.name&&/^\d{6}$/.test(String(u.pin||"")));}catch(e){}if(!users.length){users=DEFAULT_USERS.map((u)=>({...u}));}}
         function saveUsers(){
       try{localStorage.setItem(USERS_STORAGE_KEY,JSON.stringify(users));}catch(e){}
       syncUsersToSupabase();
@@ -1424,7 +1435,25 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
           if (status === "SUBSCRIBED") toast("실시간 연결됨");
         });
     }
-        loadState().then(async()=>{
+    // DB는 매장 계정으로 로그인한 기기에서만 열립니다. 로그인 상태는 기기에 유지됩니다.
+    async function ensureStoreLogin(){
+      if(!sb)return;
+      const {data}=await sb.auth.getSession();
+      if(!data.session)await new Promise((resolve)=>{
+        const box=document.getElementById("storeLoginBackdrop"),err=document.getElementById("storeLoginErr"),btn=document.getElementById("storeLoginBtn"),pw=document.getElementById("storePassword");
+        box.classList.remove("hidden");document.getElementById("storeEmail").focus();
+        document.getElementById("storeLoginForm").addEventListener("submit",async(e)=>{
+          e.preventDefault();btn.disabled=true;err.textContent="";
+          let error;
+          try{({error}=await sb.auth.signInWithPassword({email:document.getElementById("storeEmail").value.trim(),password:pw.value}));}catch(ex){error=ex;}
+          btn.disabled=false;
+          if(error){err.textContent=error.code==="invalid_credentials"?"이메일 또는 비밀번호가 맞지 않습니다.":"로그인 오류: "+error.message;return;}
+          pw.value="";box.classList.add("hidden");resolve();
+        });
+      });
+      sb.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT")location.reload();});
+    }
+        ensureStoreLogin().then(loadState).then(async()=>{
       await loadUsersFromSupabase();
       renderDashboard();
       subscribeRealtimeUpdates();

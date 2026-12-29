@@ -115,7 +115,7 @@ function parseCatch_(subject, body) {
   ev.phone = phone[0];
   ev.room = mapRoom_(field_(info, "테이블타입", labels));
   ev.menu = field_(extra, "메뉴", labels);
-  ev.duck = catchDuck_(ev.menu, ev.pax);
+  ev.duck = catchDuck_(ev.menu);
   ev.deposit = lastWon_(field_(extra, "예약금", labels));
   ev.paymentStatus = "unpaid";
   ev.memo = memoAt < 0 ? "" : freeText_(sec.slice(memoAt, memoEnd), "요청사항");
@@ -201,11 +201,11 @@ function duckFrom_(price) {
   });
   return total;
 }
-/** 캐치테이블 "북경오리 한마리 X6": X 뒤 숫자가 예약 인원과 같으면 인원수로 보고 1개로 계산 */
-function catchDuck_(menu, pax) {
+/** 캐치테이블 "북경오리 한마리 X6" → 6마리. X 뒤 숫자가 인원수일 가능성이 있어 매장 확인 필요 */
+function catchDuck_(menu) {
   var total = 0;
   menu.replace(/오리\s*\(?\s*(한\s*마리|반\s*마리|大|小)\s*\)?\s*X\s*(\d+)/gi, function (_, size, n) {
-    total += (Number(n) === pax ? 1 : Number(n)) * (/[한大]/.test(size) ? 1 : 0.5);
+    total += Number(n) * (/[한大]/.test(size) ? 1 : 0.5);
   });
   return total;
 }
