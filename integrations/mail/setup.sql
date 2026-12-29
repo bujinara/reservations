@@ -81,6 +81,9 @@ begin
         custom_fields = coalesce(r.custom_fields, '{}') || jsonb_build_object('_mail', jsonb_build_object('at', received, 'auto', auto,
           'ids', coalesce(r.custom_fields->'_mail'->'ids', '[]') || to_jsonb(ext))),
         updated_by = '메일연동', updated_at = now() where id = r.id;
+      -- 새 번호의 확정 메일이 먼저 등록돼 있었다면, 변경 전 예약은 취소로 정리
+      update public.reservations x set attendance_status = 'cancelled', updated_by = '메일연동', updated_at = now()
+       where x.external_source = src and x.external_id = prev and x.id <> r.id;
       res := 'updated';
     end if;
   end if;

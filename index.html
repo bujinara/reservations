@@ -603,7 +603,7 @@
     function relativeDayPrefix(s){return s===dateStrFromOffset(-1)?"어제 · ":s===dateStrFromOffset(0)?"오늘 · ":s===dateStrFromOffset(1)?"내일 · ":"";}
     function isRedDate(s){const d=new Date(s+"T00:00:00").getDay();return d===0||d===6||HOLIDAYS.has(s);}
     function formatPhoneHyphen(v){const r=String(v||"").trim();if(r.startsWith("+"))return r.slice(0,18);const d=r.replace(/[^\d]/g,"").slice(0,12);if(!d)return"";if(d.startsWith("02"))return d.length<=2?d:d.length<=5?`${d.slice(0,2)}-${d.slice(2)}`:d.length<=9?`${d.slice(0,2)}-${d.slice(2,d.length-4)}-${d.slice(-4)}`:`${d.slice(0,2)}-${d.slice(2,6)}-${d.slice(6,10)}`;return d.length<=3?d:d.length<=7?`${d.slice(0,3)}-${d.slice(3)}`:d.length<=10?`${d.slice(0,3)}-${d.slice(3,d.length-4)}-${d.slice(-4)}`:`${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7,11)}`;}
-    function validateKoreanPhone(v,src="manual"){const r=String(v||"").trim();if(!r||r==="-")return{ok:true,reason:""};if(r.startsWith("+"))return{ok:/^\+[1-9]\d{6,16}$/.test(r.replace(/[\s-]/g,"")),reason:"국제번호 형식을 확인해 주세요."};if(src==="네이버"||src==="캐치테이블")return{ok:true,reason:""};const d=r.replace(/[^\d]/g,"");if(!/^0\d+$/.test(d))return{ok:false,reason:"전화번호는 0 또는 +로 시작해야 합니다."};if(d.startsWith("010")&&d.length!==11)return{ok:false,reason:`010 번호는 11자리여야 합니다 (${d.length}자리).`};if(d.startsWith("02")&&(d.length<9||d.length>10))return{ok:false,reason:`02 번호는 9~10자리여야 합니다 (${d.length}자리).`};if(/^0(3[1-3]|4[1-4]|5[1-5]|6[1-4])/.test(d)&&(d.length<9||d.length>11))return{ok:false,reason:`지역번호는 9~11자리여야 합니다 (${d.length}자리).`};if(d.length<8||d.length>12)return{ok:false,reason:`번호 자릿수를 확인해 주세요 (${d.length}자리).`};return{ok:true};}
+    function validateKoreanPhone(v,src="manual"){const r=String(v||"").trim();if(!r||r==="-")return{ok:true,reason:""};if(r.startsWith("+"))return{ok:/^\+[1-9]\d{6,16}$/.test(r.replace(/[\s-]/g,"")),reason:"국제번호 형식을 확인해 주세요."};if(src==="캐치테이블")return{ok:true,reason:""};const d=r.replace(/[^\d]/g,"");if(!/^0\d+$/.test(d))return{ok:false,reason:"전화번호는 0 또는 +로 시작해야 합니다."};if(d.startsWith("010")&&d.length!==11)return{ok:false,reason:`010 번호는 11자리여야 합니다 (${d.length}자리).`};if(d.startsWith("02")&&(d.length<9||d.length>10))return{ok:false,reason:`02 번호는 9~10자리여야 합니다 (${d.length}자리).`};if(/^0(3[1-3]|4[1-4]|5[1-5]|6[1-4])/.test(d)&&(d.length<9||d.length>11))return{ok:false,reason:`지역번호는 9~11자리여야 합니다 (${d.length}자리).`};if(d.length<8||d.length>12)return{ok:false,reason:`번호 자릿수를 확인해 주세요 (${d.length}자리).`};return{ok:true};}
     function roundDuck(v){return Math.max(0,Math.round(Number(v||0)*2)/2);}
     function fmtMoney(v){return Math.min(MAX_DEPOSIT,Number(String(v).replace(/[^\d]/g,"")||0)).toLocaleString("ko-KR");}
     function parseMoney(v){const r=Number(String(v).replace(/[^\d]/g,"")||0);if(r>MAX_DEPOSIT){toast("금액은 10,000,000원 미만으로 입력해 주세요.",true);return MAX_DEPOSIT;}return r;}
@@ -616,19 +616,40 @@
       return `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M15 9h3M15 13h3M6 16c.8-1.5 2-2 3-2s2.2.5 3 2"/></svg>`;
     }
 
-    async function syncSupabaseSnapshot(){
-      if(!sb)return;
-      try{
-        if(state.reservations.length){
-          const {error}=await sb.from("reservations").upsert(state.reservations.map((r)=>({
+    // DB와 마지막으로 맞춘 예약 값. 여기와 달라진 칸만 저장해 다른 PC나 메일 연동의 변경을 덮어쓰지 않습니다.
+    const syncedReservations=new Map();
+    let reservationSaveQueue=Promise.resolve();
+    function reservationToDbRow(r){
+      return{
             id:r.id,branch:r.branch,date:r.date,time:r.time,pax:r.pax,kids:r.kids,room:r.room,duck:roundDuck(r.duck),
             name:r.name,phone:r.phone,menu:r.menu,memo:r.memo,deposit:parseMoney(r.deposit),payment_status:r.paymentStatus||"unpaid",
             channel:r.channel,external_source:r.externalSource||"manual",external_id:r.externalId||r.id,etc:r.etc||"",
             indicator:r.indicator||null,attendance_status:r.attendanceStatus||"confirmed",custom_fields:r.customFields||{},
-            created_by:r.createdBy||"관리자",updated_by:state.currentUser||"관리자",deleted_at:r.deletedAt||null
-          })));
-          if(error)toast("예약 동기화 오류: "+error.message,true);
-        }
+            created_by:r.createdBy||"관리자",deleted_at:r.deletedAt||null
+      };
+    }
+    function markReservationsSynced(){syncedReservations.clear();state.reservations.forEach((r)=>syncedReservations.set(r.id,reservationToDbRow(r)));}
+    function saveChangedReservations(){
+      const updatedBy=state.currentUser||"관리자",added=[],changed=[];
+      state.reservations.forEach((r)=>{
+        const row=reservationToDbRow(r),base=syncedReservations.get(r.id);
+        if(!base){added.push({...row,updated_by:updatedBy});syncedReservations.set(r.id,row);return;}
+        const diff=Object.fromEntries(Object.entries(row).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(base[k])));
+        if(Object.keys(diff).length){changed.push({id:r.id,base,row,diff});syncedReservations.set(r.id,row);}
+      });
+      if(!added.length&&!changed.length)return reservationSaveQueue;
+      reservationSaveQueue=reservationSaveQueue.then(async()=>{
+        const attempt=async(run,undo)=>{let error;try{({error}=await run());}catch(e){error=e;}if(error){undo();toast("예약 동기화 오류: "+error.message,true);}};
+        if(added.length)await attempt(()=>sb.from("reservations").upsert(added),()=>added.forEach((r)=>syncedReservations.delete(r.id)));
+        for(const c of changed)await attempt(()=>sb.from("reservations").update({...c.diff,updated_by:updatedBy}).eq("id",c.id),()=>{const cur=syncedReservations.get(c.id);if(cur)Object.keys(c.diff).forEach((k)=>{if(JSON.stringify(cur[k])===JSON.stringify(c.row[k]))cur[k]=c.base[k];});});
+      });
+      return reservationSaveQueue;
+    }
+
+    async function syncSupabaseSnapshot(){
+      if(!sb)return;
+      try{
+        await saveChangedReservations();
                 const custMap=new Map();
         Object.entries(state.manualCustomers||{}).forEach(([k,m])=>custMap.set(k,{customer_key:k,name:m.name,phone:m.phone,tag:state.customerAffiliations[k]||"",memo:state.customerNotes[k]||""}));
         Object.entries(state.customerCredits||{}).forEach(([k,ce])=>{if(!custMap.has(k))custMap.set(k,{customer_key:k,name:ce?.logs?.[0]?.name||k.slice(2),phone:ce?.logs?.[0]?.phone||k.slice(2),tag:state.customerAffiliations[k]||"",memo:state.customerNotes[k]||""});});
@@ -776,7 +797,7 @@ document.getElementById("simCallSep")?.classList.toggle("hidden", !canSim);
 }
     function applySavedPayload(saved){if(!saved||!Array.isArray(saved.reservations))return false;state.reservations=saved.reservations.map((r)=>({...r,attendanceStatus:r.attendanceStatus||(r.visited?"visited":"confirmed"),paymentStatus:r.paymentStatus||(r.paid?"paid":"unpaid"),externalSource:r.externalSource||"manual",externalId:r.externalId||r.id,createdBy:r.createdBy||"매니저A",updatedBy:r.updatedBy||"매니저A",updatedAt:r.updatedAt||new Date().toISOString(),deletedAt:r.deletedAt||null,customFields:r.customFields||{}}));state.customerAffiliations=saved.customerAffiliations||{};state.customerNotes=saved.customerNotes||{};state.customerCredits=saved.customerCredits||{};Object.entries(state.customerCredits).forEach(([k,entry])=>{entry.logs=(entry.logs||[]).map((l,i)=>({...l,id:l.id||`${k}_${i}`,cancelled:Boolean(l.cancelled),editedFields:l.editedFields||{}}));recalculateCreditBalance(k);});state.manualCustomers=saved.manualCustomers||{};state.userColumnConfigs=(saved.colSchemaVersion===COL_SCHEMA_VERSION&&saved.userColumnConfigs)||state.userColumnConfigs;state.duckStock={...state.duckStock,...(saved.duckStock||{})};state.branchNotes={...state.branchNotes,...(saved.branchNotes||{})};state.branchNotices={...state.branchNotices,...(saved.branchNotices||{})};state.noticeReadMap=saved.noticeReadMap||{};state.auditLogs=Array.isArray(saved.auditLogs)?saved.auditLogs:[];if(saved.branch&&state.duckStock[saved.branch]!==undefined)state.branch=saved.branch;if(typeof saved.hidePast==="boolean")state.hidePast=saved.hidePast;return true;}
         async function loadState(){
-      try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)applySavedPayload(JSON.parse(raw));}catch(e){}
+      try{const raw=localStorage.getItem(STORAGE_KEY);if(raw&&applySavedPayload(JSON.parse(raw)))markReservationsSynced();}catch(e){}
       if(sb){
         const [resQ,custQ,credQ,duckQ,noteQ,noticeQ,histQ]=await Promise.all([
           sb.from("reservations").select("*"),sb.from("customers").select("*"),sb.from("credit_logs").select("*").order("at",{ascending:false}),
@@ -785,9 +806,10 @@ document.getElementById("simCallSep")?.classList.toggle("hidden", !canSim);
         ]);
         const err=[resQ,custQ,credQ,duckQ,noteQ,noticeQ,histQ].find((x)=>x.error)?.error;
         if(err){toast("Supabase 읽기 오류: "+err.message,true);if(!state.reservations.length){seedData();saveState();}return;}
-        if(resQ.data&&resQ.data.length){
+        if(resQ.data){
           state.reservations=resQ.data.map((r)=>({id:r.id,branch:r.branch,date:r.date,time:r.time,pax:r.pax,kids:r.kids,room:r.room,duck:Number(r.duck||0),name:r.name,phone:r.phone,menu:r.menu,memo:r.memo,deposit:Number(r.deposit||0),paymentStatus:r.payment_status,channel:r.channel,externalSource:r.external_source,externalId:r.external_id,etc:r.etc,indicator:r.indicator,attendanceStatus:r.attendance_status,customFields:r.custom_fields||{},createdBy:r.created_by,updatedBy:r.updated_by,updatedAt:r.updated_at,deletedAt:r.deleted_at}));
-        }else if(!state.reservations.length){seedData();await syncSupabaseSnapshot();}
+          markReservationsSynced();
+        }
         (custQ.data||[]).forEach((c)=>{state.manualCustomers[c.customer_key]={name:c.name,phone:c.phone};if(c.tag)state.customerAffiliations[c.customer_key]=c.tag;if(c.memo)state.customerNotes[c.customer_key]=c.memo;state.customerCredits[c.customer_key]=state.customerCredits[c.customer_key]||{balance:Number(c.credit_balance||0),logs:[]};});
         (credQ.data||[]).forEach((l)=>{const ce=getCreditEntry(l.customer_key);if(!ce.logs.some((x)=>x.id===l.id))ce.logs.push({id:l.id,type:l.type,amount:Number(l.amount||0),branch:l.branch,memo:l.memo||"",at:l.at,cancelled:Boolean(l.cancelled),editedFields:l.edited_fields||{}});recalculateCreditBalance(l.customer_key);});
         (duckQ.data||[]).forEach((d)=>{state.duckStock[d.branch]=Number(d.stock??20);});
@@ -1097,9 +1119,9 @@ if (sb) {
     function updateDuckStrip(){const today=dateStrFromOffset(0),stock=roundDuck(state.duckStock[state.branch]??20),ordered=roundDuck(state.reservations.filter((r)=>!r.deletedAt&&r.branch===state.branch&&r.date===today&&!["cancelled","noshow"].includes(r.attendanceStatus||"confirmed")).reduce((s,r)=>s+roundDuck(r.duck||0),0)),rem=Math.round((stock-ordered)*2)/2;document.getElementById("duckStockBtn").textContent=stock;document.getElementById("duckOrdered").textContent=ordered;const el=document.getElementById("duckRemaining");el.textContent=rem;el.className=rem<=0?"duck-rem-zero":rem<=3?"duck-rem-low":"duck-rem-ok";}
     function visitCounts(){const map=new Map();state.reservations.filter((r)=>!r.deletedAt&&r.attendanceStatus!=="cancelled").forEach((r)=>{const k=customerKey(r);map.set(k,(map.get(k)||0)+1);});return map;}
     function renderSheetHeaders(cols){const vc=cols.filter((c)=>c.visible),cg=`<colgroup>${vc.map((c)=>`<col style="width:${c.width?c.width+"px":"auto"};" />`).join("")}</colgroup>`,ths=`<thead><tr>${vc.map((c)=>`<th>${escapeHtml(c.label)}</th>`).join("")}</tr></thead>`;document.getElementById("fixedHeadTable").innerHTML=cg+ths;const st=document.getElementById("sheetTable"),old=st.querySelector("colgroup");if(old)old.remove();st.insertAdjacentHTML("afterbegin",cg);return vc;}
-    function canEditNameInDashboard(rec,vMap){if(isViewer()||rec.channel==="네이버"||rec.channel==="캐치테이블")return false;return (vMap.get(customerKey(rec))||1)<=1;}
+    function canEditNameInDashboard(rec,vMap){if(isViewer()||rec.channel==="캐치테이블")return false;if(rec.channel==="네이버")return true;return (vMap.get(customerKey(rec))||1)<=1;}
     function isPhoneMatchedToCustomer(rec){const d=normalizePhoneDigits(rec.phone);if(d.length<8)return false;const key=`p:${d}`;if(state.manualCustomers&&state.manualCustomers[key])return true;if(state.customerAffiliations&&state.customerAffiliations[key])return true;if(state.customerNotes&&state.customerNotes[key])return true;if(state.customerCredits&&state.customerCredits[key])return true;return state.reservations.some((r)=>!r.deletedAt&&r.id!==rec.id&&normalizePhoneDigits(r.phone)===d);}
-    function canEditPhoneInDashboard(rec,vMap){if(isViewer()||rec.channel!=="직접기입")return false;if((vMap.get(customerKey(rec))||1)>1)return false;if(isPhoneMatchedToCustomer(rec))return false;return true;}
+    function canEditPhoneInDashboard(rec,vMap){if(isViewer())return false;if(rec.channel==="네이버")return true;if(rec.channel!=="직접기입")return false;if((vMap.get(customerKey(rec))||1)>1)return false;if(isPhoneMatchedToCustomer(rec))return false;return true;}
 
     function syncChannelBanner(){const viewer=isViewer(),active=!viewer&&state.channel!=="전체";document.body.classList.toggle("channel-filter-active",active);const banner=document.getElementById("channelBanner"),txt=document.getElementById("channelBannerText");if(!active){banner.classList.add("hidden");return;}txt.textContent=`${CHANNEL_LABELS[state.channel]||state.channel} 예약 필터 적용 중 · ${state.branch} 경로별 목록만 표시됩니다.`;banner.classList.remove("hidden");}
 
@@ -1331,6 +1353,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
             customFields: r.custom_fields || {}, createdBy: r.created_by,
             updatedBy: r.updated_by, updatedAt: r.updated_at, deletedAt: r.deleted_at
           }));
+          markReservationsSynced();
         }
 
         if (!custQ.error && !credQ.error) {
