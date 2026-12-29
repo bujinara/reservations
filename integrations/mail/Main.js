@@ -32,11 +32,11 @@ function processReservationMails() {
   }
 }
 
-/** 최초 1회 실행: 최근 7일 메일부터 처리 시작 (이미 처리한 메일은 건너뜀) */
+/** 최초 1회 실행: 최근 60일 메일부터 처리 시작 (이미 처리한 메일은 건너뜀) */
 function install() {
   config_("INGEST_TOKEN");
   uninstall();
-  PropertiesService.getScriptProperties().setProperty("LAST_OK", String(Math.floor(Date.now() / 1000) - 7 * 86400));
+  PropertiesService.getScriptProperties().setProperty("LAST_OK", String(Math.floor(Date.now() / 1000) - 60 * 86400));
   ScriptApp.newTrigger("processReservationMails").timeBased().everyMinutes(5).create();
 }
 
