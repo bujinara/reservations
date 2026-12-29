@@ -657,8 +657,11 @@
       return reservationSaveQueue;
     }
 
+    // 저장이 진행 중일 때 자동 갱신이 옛 값을 불러와 덮지 않도록 표시
+    let activeSyncs=0,syncVersion=0;
     async function syncSupabaseSnapshot(){
       if(!sb)return;
+      activeSyncs++;syncVersion++;
       try{
         await saveChangedReservations();
                 const custMap=new Map();
@@ -670,7 +673,7 @@
         const notices=[];
         BRANCHES.forEach((b)=>(state.branchNotices[b]||[]).forEach((n)=>notices.push({id:n.id,branch:b,text:String(n.text||"").slice(0,30),created_by:state.currentUser||"관리자",updated_by:state.currentUser||"관리자"})));
         if(notices.length)await sb.from("branch_notices").upsert(notices);
-      }catch(e){console.error(e);}
+      }catch(e){console.error(e);}finally{activeSyncs--;}
     }
 
     async function recordHistory(target, action, detail, branch=state.branch){
@@ -1334,16 +1337,78 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     document.getElementById("exportHistoryCsvBtn").addEventListener("click",exportHistoryCsv);
     document.getElementById("resetSavedBtn").addEventListener("click",()=>{if(isAdmin()&&confirm("샘플로 초기화할까요?")){localStorage.removeItem(STORAGE_KEY);seedData();saveState();renderSummary();}});
     document.getElementById("simCallBtn").addEventListener("click",()=>{setInputMode("phone");document.getElementById("quickBar").classList.add("ringing");setQDate(dateStrFromOffset(1));qPhoneEl.value="010-5512-9081";checkPhoneCandidates(qPhoneEl.value);qMemoEl.value="[AI요약] 내일 19시 4명 룸 요청";autoResize(qMemoEl,32);toast("수신 시뮬레이션 완료");});
-    document.getElementById("qAddBtn").addEventListener("click",async()=>{if(isViewer())return;const pr=qPhoneEl.value.trim(),ch=state.inputMode==="phone"?"전화":"직접기입",chk=validateKoreanPhone(pr,ch);if(!chk.ok){toast(chk.reason,true);return;}const ad=Math.max(0,Number(document.getElementById("qAdults").value||0)),kd=Math.max(0,Number(document.getElementById("qKids").value||0)),nid="r_"+Date.now(),rName=qNameEl.value.trim()||"미입력",rDate=state.qDate||dateStrFromOffset(0);state.reservations.push({id:nid,branch:state.branch,date:rDate,time:state.qTime,pax:ad+kd,kids:kd,room:state.qRoom,duck:roundDuck(state.qDuck),name:rName,phone:formatPhoneHyphen(pr)||"-",menu:document.getElementById("qMenu").value.trim(),memo:qMemoEl.value.trim(),deposit:parseMoney(qDepEl.value),paymentStatus:"unpaid",channel:ch,externalSource:state.inputMode==="phone"?"phone":"manual",externalId:nid,createdBy:state.currentUser||"미지정",updatedBy:state.currentUser||"미지정",updatedAt:new Date().toISOString(),deletedAt:null,customFields:{},etc:"",indicator:"",attendanceStatus:"confirmed"});await recordHistory("예약","생성",`${rName} (${rDate} ${state.qTime}, ${ad+kd}명, ${ch})`);saveState();renderDashboard();toast("예약 등록됨");});
+    document.getElementById("qAddBtn").addEventListener("click",async()=>{if(isViewer())return;const pr=qPhoneEl.value.trim(),ch=state.inputMode==="phone"?"전화":"직접기입",chk=validateKoreanPhone(pr,ch);if(!chk.ok){toast(chk.reason,true);return;}const ad=Math.max(0,Number(document.getElementById("qAdults").value||0)),kd=Math.max(0,Number(document.getElementById("qKids").value||0)),nid="r_"+Date.now(),rName=qNameEl.value.trim()||"미입력",rDate=state.qDate||dateStrFromOffset(0);state.reservations.push({id:nid,branch:state.branch,date:rDate,time:state.qTime,pax:ad+kd,kids:kd,room:state.qRoom,duck:roundDuck(state.qDuck),name:rName,phone:formatPhoneHyphen(pr)||"-",menu:document.getElementById("qMenu").value.trim(),memo:qMemoEl.value.trim(),deposit:parseMoney(qDepEl.value),paymentStatus:"unpaid",channel:ch,externalSource:state.inputMode==="phone"?"phone":"manual",externalId:nid,createdBy:state.currentUser||"미지정",updatedBy:state.currentUser||"미지정",updatedAt:new Date().toISOString(),deletedAt:null,customFields:{},etc:"",indicator:"",attendanceStatus:"confirmed"});recordHistory("예약","생성",`${rName} (${rDate} ${state.qTime}, ${ad+kd}명, ${ch})`);saveState();renderDashboard();toast("예약 등록됨");});
 
     loadUsers(); setQDate(dateStrFromOffset(0)); initSummaryPickers();
     let realtimeChannel = null;
     let rtRefreshTimer = null;
 
-    function scheduleRealtimeRefresh() {
+    let refreshRunning = false;
+    let serverSignature = null;
+    let updateCheckFailed = false;
+
+    function scheduleRealtimeRefresh() { queueRefresh(250); }
+
+    function queueRefresh(delay) {
       clearTimeout(rtRefreshTimer);
-      rtRefreshTimer = setTimeout(async () => {
-        if (!sb) return;
+      // 입력·저장 중이면 미뤘다가 3초 뒤 다시 시도
+      rtRefreshTimer = setTimeout(async () => { if (!(await refreshFromServer())) queueRefresh(3000); }, delay);
+    }
+
+    // 팝업이 열려 있거나 표의 칸에 아직 저장되지 않은 글자가 있으면 입력 중
+    function isUserEditing() {
+      if (document.getElementById("popoverHost").children.length) return true;
+      const el = document.activeElement, lf = (v) => String(v).replace(/\r\n?/g, "\n");
+      return Boolean(el && el.closest("tbody") && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && el.type !== "checkbox")) && lf(el.value) !== lf(el.defaultValue));
+    }
+
+    // 화면을 다시 그려도 커서와 스크롤 위치를 유지
+    function renderKeepingFocus(render) {
+      const el = document.activeElement, rowId = el?.closest("#sheetTable tr")?.dataset.id, y = window.scrollY;
+      const key = rowId && el.matches(".inline-edit") ? (el.dataset.f ? `[data-f="${el.dataset.f}"]` : `[data-cf="${CSS.escape(el.dataset.cf)}"]`) : null;
+      const start = key ? el.selectionStart : 0, end = key ? el.selectionEnd : 0;
+      render();
+      if (key) {
+        const next = document.querySelector(`#sheetTable tr[data-id="${CSS.escape(rowId)}"] ${key}`);
+        if (next) { next.focus({ preventScroll: true }); next.setSelectionRange(start, end); }
+      }
+      if (window.scrollY !== y) window.scrollTo(0, y);
+    }
+
+    // 표마다 마지막 수정 시각과 건수만 확인해, 바뀐 것이 있을 때만 전체를 불러옴
+    async function readServerSignature() {
+      const parts = await Promise.all(["reservations", "customers", "duck_stocks", "branch_notes", "branch_notices"].map((t) =>
+        sb.from(t).select("updated_at", { count: "exact" }).order("updated_at", { ascending: false }).limit(1)));
+      return parts.some((p) => p.error) ? null : JSON.stringify(parts.map((p) => [p.data[0]?.updated_at, p.count]));
+    }
+
+    async function checkForUpdates() {
+      if (!sb || document.hidden) return;
+      const sig = await readServerSignature().catch(() => null);
+      if (!sig) {
+        if (!updateCheckFailed) toast("서버에서 새 예약을 확인하지 못했습니다. 인터넷 연결을 확인해 주세요.", true);
+        updateCheckFailed = true;
+        return;
+      }
+      updateCheckFailed = false;
+      if (sig !== serverSignature) queueRefresh(0);
+    }
+
+    function startAutoRefresh() {
+      if (!sb) return;
+      setInterval(checkForUpdates, 60000);
+      document.addEventListener("visibilitychange", checkForUpdates);
+      window.addEventListener("online", checkForUpdates);
+    }
+
+    /** 반영했거나 다음 확인에 맡기면 true, 입력·저장 중이라 미뤄야 하면 false */
+    async function refreshFromServer() {
+      if (!sb) return true;
+      if (refreshRunning || activeSyncs || isUserEditing()) return false;
+      refreshRunning = true;
+      try {
+        await saveChangedReservations(); // 앞서 저장에 실패한 내용이 있으면 먼저 재시도
+        const version = syncVersion, signature = await readServerSignature();
         const [resQ, custQ, credQ, duckQ, noteQ, noticeQ] = await Promise.all([
           sb.from("reservations").select("*"),
           sb.from("customers").select("*"),
@@ -1352,6 +1417,8 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
           sb.from("branch_notes").select("*"),
           sb.from("branch_notices").select("*").order("updated_at", { ascending: false })
         ]);
+
+        if (activeSyncs || version !== syncVersion || isUserEditing()) return false;
 
         if (!resQ.error && resQ.data) {
           state.reservations = resQ.data.map((r) => ({
@@ -1409,11 +1476,15 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
           updateNoticeBadge();
         }
 
-        if (state.view === "dashboard") renderDashboard();
-        if (state.view === "crm") renderCRM();
-        if (state.view === "credits") renderCreditsPage();
-        if (state.view === "summary") renderSummary();
-      }, 250);
+        renderKeepingFocus(() => {
+          if (state.view === "dashboard") renderDashboard();
+          if (state.view === "crm") renderCRM();
+          if (state.view === "credits") renderCreditsPage();
+          if (state.view === "summary") renderSummary();
+        });
+        if (![resQ, custQ, credQ, duckQ, noteQ, noticeQ].some((x) => x.error)) serverSignature = signature;
+      } catch (e) { console.error(e); } finally { refreshRunning = false; }
+      return true;
     }
 
     function subscribeRealtimeUpdates() {
@@ -1457,6 +1528,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
       await loadUsersFromSupabase();
       renderDashboard();
       subscribeRealtimeUpdates();
+      startAutoRefresh();
       if(!sb)toast("안내: SUPABASE_URL/KEY 미입력 상태(로컬 캐시 동작)",true);
       try{const s=JSON.parse(sessionStorage.getItem(SESSION_KEY)||"null"),u=s&&users.find((x)=>x.id===s.id);if(u)applySession(u);else openLoginModal();}catch(e){openLoginModal();}
     });
