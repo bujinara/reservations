@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "연경 네이버 채우기 도우미",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "대시보드의 채우기 버튼을 누르면 네이버 예약자관리 목록을 읽어 이름과 전화번호를 채웁니다.",
   "minimum_chrome_version": "110",
   "permissions": ["scripting", "storage"],

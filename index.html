@@ -312,6 +312,7 @@
     #naverFillBackdrop .login-card { width: min(460px, 94vw); }
     #naverFillText { width: 100%; height: 110px; box-sizing: border-box; padding: 10px; border: 2px dashed #03c75a; border-radius: 10px; font: inherit; resize: none; }
     #naverFillSteps { margin: 8px 0 12px; padding-left: 20px; line-height: 1.7; } #naverFillResult { white-space: pre-line; line-height: 1.6; margin: 10px 0; min-height: 1.6em; }
+    .channel-popover { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; width: 210px; } .ch-badge[data-toggle-channel] { cursor: pointer; }
     .room-custom { grid-column: 1 / -1; display: flex; gap: 5px; } .room-custom input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; font: inherit; }
     .room-divider { grid-column: 1 / -1; width: 100%; border: 0; border-top: 1px dashed var(--muted); margin: 3px 0; } #qRoomBtn:empty::before { content: "좌석"; color: var(--muted); }
     .move-date-btn { flex: 1 0 100%; padding: 7px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-weight: 600; cursor: pointer; }
@@ -421,7 +422,7 @@
       <ol id="naverFillSteps"><li>네이버 <strong>예약자관리</strong> 목록을 맨 아래까지 내립니다.</li><li><strong>Ctrl+A</strong>, <strong>Ctrl+C</strong>를 차례로 누릅니다.</li><li>아래 칸을 누르고 <strong>Ctrl+V</strong>를 누릅니다.</li></ol>
       <textarea id="naverFillText" placeholder="여기에 붙여넣기 (Ctrl+V)"></textarea>
       <div id="naverFillResult" aria-live="polite"></div>
-      <button type="button" id="naverFillClose" class="btn">닫기</button>
+      <button type="button" id="naverFillClose" class="btn">닫기</button> <button type="button" id="naverFillSample" class="btn hidden" title="손님 이름과 번호는 가려서 저장합니다">화면 구조 저장</button>
     </div>
   </div>
   <div id="storeLoginBackdrop" class="login-backdrop hidden">
@@ -668,6 +669,11 @@
       const camel=(k)=>k.replace(/_([a-z])/g,(_,c)=>c.toUpperCase());
       return state.reservations.map((r)=>{const row=reservationToDbRow(r),base=syncedReservations.get(r.id);return{rec:r,isNew:!base,fields:base?Object.keys(row).filter((k)=>JSON.stringify(row[k])!==JSON.stringify(base[k])).map(camel):[]};}).filter((c)=>c.isNew||c.fields.length);
     }
+    // 캐치테이블 "한마리 X4"의 숫자는 오리 수량이 아님. 메일이 넣은 뒤 직원이 손대지 않은 수량만 0으로 (메일 연동 스크립트가 옛 버전이어도 적용됨)
+    function clearCatchtableDuck(){
+      const list=state.reservations.filter((r)=>r.externalSource==="catchtable"&&r.updatedBy==="메일연동"&&Number(r.duck)>0&&Number(r.customFields?._mail?.auto?.duck)===Number(r.duck));
+      list.forEach((r)=>{r.duck=0;});if(list.length)saveChangedReservations();
+    }
     function reapplyUnsavedChanges(list){list.forEach(({rec,isNew,fields})=>{const cur=state.reservations.find((x)=>x.id===rec.id);if(cur)fields.forEach((k)=>{cur[k]=rec[k];});else if(isNew)state.reservations.push(rec);});}
     function saveChangedReservations(){
       const updatedBy=state.currentUser||"관리자",added=[],changed=[];
@@ -720,7 +726,7 @@
       if(sb){const {error}=await sb.from("audit_logs").insert({id:entry.id,actor:entry.actor,role:entry.role,branch:entry.branch,target:entry.target,action:entry.action,detail:entry.detail});if(error)console.error(error.message);}
     }
 
-    function channelIconHtml(rec){const ch=rec.channel,canToggle=!isViewer()&&(ch==="직접기입"||ch==="전화");const title=canToggle?`${ch} (클릭해 ${ch==="직접기입"?"전화예약":"수기입력"}으로 전환)`:ch;const attr=`class="ch-badge ${ch==="네이버"?"ch-naver":ch==="캐치테이블"?"ch-catch":ch==="직접기입"?"ch-direct":"ch-phone"}" ${canToggle?`data-toggle-channel="${rec.id}"`:""} title="${escapeHtml(title)}"`;if(ch==="네이버")return`<span ${attr}>N</span>`;if(ch==="캐치테이블")return`<span ${attr}>C</span>`;if(ch==="직접기입")return`<button type="button" ${attr}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>`;return`<button type="button" ${attr}><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.07 21 3 13.93 3 5a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/></svg></button>`;}
+    function channelIconHtml(rec){const ch=rec.channel,canPick=isOperator(),canToggle=canPick||(!isViewer()&&(ch==="직접기입"||ch==="전화"));const title=canPick?`${CHANNEL_LABELS[ch]||ch} (클릭해 예약 경로 변경)`:canToggle?`${ch} (클릭해 ${ch==="직접기입"?"전화예약":"수기입력"}으로 전환)`:ch;const attr=`class="ch-badge ${ch==="네이버"?"ch-naver":ch==="캐치테이블"?"ch-catch":ch==="직접기입"?"ch-direct":"ch-phone"}" ${canToggle?`data-toggle-channel="${rec.id}"`:""} title="${escapeHtml(title)}"`;if(ch==="네이버")return`<span ${attr}>N</span>`;if(ch==="캐치테이블")return`<span ${attr}>C</span>`;if(ch==="직접기입")return`<button type="button" ${attr}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>`;return`<button type="button" ${attr}><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.07 21 3 13.93 3 5a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/></svg></button>`;}
     function autoResize(el,minH=22){el.style.height="auto";el.style.height=Math.max(minH,el.scrollHeight)+"px";}
     function getActiveCols(){const key=state.currentUser||"default",s=state.userColumnConfigs[key];return Array.isArray(s)&&s.length?s.map((c)=>({...c})):DEFAULT_COLS.map((c)=>({...c}));}
     function getCreditEntry(key){return state.customerCredits[key]||{balance:0,logs:[]};}
@@ -896,7 +902,7 @@ document.getElementById("simCallSep")?.classList.toggle("hidden", !canSim);
         await removeSampleData(resQ.data,custQ.data,credQ.data,noticeQ.data||[],noteQ.data||[]);
         if(resQ.data){
           state.reservations=resQ.data.map((r)=>({id:r.id,branch:r.branch,date:r.date,time:r.time,pax:r.pax,kids:r.kids,room:r.room,duck:Number(r.duck||0),name:r.name,phone:r.phone,menu:r.menu,memo:r.memo,deposit:Number(r.deposit||0),paymentStatus:r.payment_status,channel:r.channel,externalSource:r.external_source,externalId:r.external_id,etc:r.etc,indicator:r.indicator,attendanceStatus:r.attendance_status,customFields:r.custom_fields||{},createdBy:r.created_by,updatedBy:r.updated_by,updatedAt:r.updated_at,deletedAt:r.deleted_at}));
-          markReservationsSynced();
+          markReservationsSynced();clearCatchtableDuck();
         }
         forgetDeletedCustomers(custQ.data);
         (custQ.data||[]).forEach((c)=>{state.manualCustomers[c.customer_key]={name:c.name,phone:c.phone};if(c.tag)state.customerAffiliations[c.customer_key]=c.tag;if(c.memo)state.customerNotes[c.customer_key]=c.memo;state.customerCredits[c.customer_key]=state.customerCredits[c.customer_key]||{balance:Number(c.credit_balance||0),logs:[]};});
@@ -947,7 +953,7 @@ document.getElementById("simCallSep")?.classList.toggle("hidden", !canSim);
     let activePopoverAnchor=null;
     function closePopovers(){document.getElementById("popoverHost").innerHTML="";document.getElementById("qCalBtn").classList.remove("open");document.getElementById("memoBtn").classList.remove("active");document.getElementById("noticeBtn").classList.remove("active");activePopoverAnchor=null;}
     function placePopoverDocSmart(pop,anchor,estW,estH){const r=anchor.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight,g=8,effW=Math.min(estW,vw-g*2);const tv=(vh-r.bottom)>=estH+g?r.bottom+4:((r.top>=estH+g)?r.top-estH-4:Math.max(g,Math.min(vh-estH-g,r.bottom+4)));let lv=r.left;if(lv+effW>vw-g)lv=r.left>vw-r.right?Math.max(g,r.right-effW):Math.max(g,vw-effW-g);pop.style.left=(lv+window.scrollX)+"px";pop.style.top=(tv+window.scrollY)+"px";}
-    document.addEventListener("click",(e)=>{if(!e.target.closest(".popover")&&!e.target.closest(".notice-mini-btn")&&!e.target.closest(".picker-btn")&&!e.target.closest(".color-btn")&&!e.target.closest("#qCalBtn")&&!e.target.closest("#memoBtn")&&!e.target.closest("#noticeBtn")&&!e.target.closest("#noticeTicker")&&!e.target.closest(".visit-dot")&&!e.target.closest("#duckStockBtn")&&!e.target.closest("#colConfigBtn")&&!e.target.closest("#userManageBtn")&&!e.target.closest("#accountBtn")&&!e.target.closest("#creditManageBtn")&&!e.target.closest("[data-open-pay]")&&!e.target.closest("[data-credit-key]")&&!e.target.closest("[data-edit-log]"))closePopovers();});
+    document.addEventListener("click",(e)=>{if(!e.target.closest(".popover")&&!e.target.closest(".notice-mini-btn")&&!e.target.closest(".picker-btn")&&!e.target.closest(".color-btn")&&!e.target.closest(".ch-badge")&&!e.target.closest("#qCalBtn")&&!e.target.closest("#memoBtn")&&!e.target.closest("#noticeBtn")&&!e.target.closest("#noticeTicker")&&!e.target.closest(".visit-dot")&&!e.target.closest("#duckStockBtn")&&!e.target.closest("#colConfigBtn")&&!e.target.closest("#userManageBtn")&&!e.target.closest("#accountBtn")&&!e.target.closest("#creditManageBtn")&&!e.target.closest("[data-open-pay]")&&!e.target.closest("[data-credit-key]")&&!e.target.closest("[data-edit-log]"))closePopovers();});
     document.addEventListener("keydown",(e)=>{if(e.key==="Escape")closePopovers();});
     function buildCustomerMap(){
   const map=new Map();
@@ -1169,6 +1175,20 @@ if (sb) {
     function openPayPopover(anchor,rec){if(isViewer()){toast("보기용 권한은 수정할 수 없습니다.",true);return;}if(activePopoverAnchor===anchor){closePopovers();return;}closePopovers();activePopoverAnchor=anchor;const cur=rec.paymentStatus||"unpaid",pop=document.createElement("div");pop.className="popover pay-popover";pop.innerHTML=[{k:"unpaid",l:"미입금"},{k:"paid",l:"입금완료"},{k:"refunded",l:"환불완료"}].map((o)=>`<button type="button" class="pay-opt ${cur===o.k?"selected":""}" data-pay="${o.k}">${o.l}</button>`).join("");document.getElementById("popoverHost").appendChild(pop);placePopoverDocSmart(pop,anchor,140,140);pop.querySelectorAll("[data-pay]").forEach((b)=>b.addEventListener("click",()=>{const prev=rec.paymentStatus||"unpaid";rec.paymentStatus=b.dataset.pay;rec.updatedBy=state.currentUser;rec.updatedAt=new Date().toISOString();recordHistory("예약","수정",`${rec.name} 결제상태 ${prev} → ${rec.paymentStatus}`,rec.branch);saveState();closePopovers();renderDashboard();}));}
     function openCalendarPopover(anchor,current=state.qDate,onSelect=setQDate){if(activePopoverAnchor===anchor){closePopovers();return;}closePopovers();activePopoverAnchor=anchor;anchor.classList.add("open");const base=current?parseDateLocal(current):new Date();let vy=base.getFullYear(),vm=base.getMonth();const todayStr=dateStrFromOffset(0),pop=document.createElement("div");pop.className="popover cal-popover";document.getElementById("popoverHost").appendChild(pop);function draw(){const fd=new Date(vy,vm,1).getDay(),ld=new Date(vy,vm+1,0).getDate();let cells=DAYS_SHORT.map((d,i)=>`<div class="cal-dow ${i===0||i===6?"red":""}">${d}</div>`).join("");for(let i=0;i<fd;i++)cells+=`<div></div>`;for(let day=1;day<=ld;day++){const ds=`${vy}-${pad(vm+1)}-${pad(day)}`;cells+=`<button type="button" class="cal-day ${current===ds?"selected":""} ${ds===todayStr?"today-mark":""} ${isRedDate(ds)?"red":""}" data-d="${ds}">${day}</button>`;}pop.innerHTML=`<div class="cal-head"><button type="button" class="btn" id="calPrev">◀</button><span>${vy}년 ${vm+1}월</span><button type="button" class="btn" id="calNext">▶</button></div><div class="cal-grid">${cells}</div>`;pop.querySelector("#calPrev").addEventListener("click",(ev)=>{ev.stopPropagation();vm--;if(vm<0){vm=11;vy--;}draw();});pop.querySelector("#calNext").addEventListener("click",(ev)=>{ev.stopPropagation();vm++;if(vm>11){vm=0;vy++;}draw();});pop.querySelectorAll(".cal-day").forEach((b)=>b.addEventListener("click",()=>{closePopovers();onSelect(b.dataset.d);}));placePopoverDocSmart(pop,anchor,300,310);}draw();}
     function setQDate(dStr){state.qDate=dStr;document.getElementById("qDateLabel").textContent=dStr.replace(/-/g,". ");}
+    // 운영자 전용: 등록된 예약의 경로를 네이버·캐치테이블까지 바꿈. 메일 예약의 원래 출처(externalSource)는 두어 변경·취소 메일이 계속 연결되게 함
+    function openChannelPopover(anchor,rec){
+      if(activePopoverAnchor===anchor){closePopovers();return;}
+      closePopovers();activePopoverAnchor=anchor;
+      const pop=document.createElement("div");pop.className="popover channel-popover";
+      pop.innerHTML=CHANNELS.map((c)=>`<button type="button" class="room-opt ${rec.channel===c?"selected":""}" data-ch="${c}">${CHANNEL_LABELS[c]}</button>`).join("");
+      document.getElementById("popoverHost").appendChild(pop);placePopoverDocSmart(pop,anchor,210,pop.offsetHeight||90);
+      pop.querySelectorAll("[data-ch]").forEach((b)=>b.addEventListener("click",(e)=>{
+        e.stopPropagation();const next=b.dataset.ch,prev=rec.channel;closePopovers();
+        const cur=state.reservations.find((x)=>x.id===rec.id);if(!isOperator()||!cur||next===prev)return;
+        cur.channel=next;if(["phone","manual"].includes(cur.externalSource)&&["전화","직접기입"].includes(next))cur.externalSource=next==="전화"?"phone":"manual";
+        cur.updatedBy=state.currentUser;cur.updatedAt=new Date().toISOString();recordHistory("예약","수정",`${cur.name} 채널 ${prev} → ${next}`,cur.branch);saveState();renderDashboard();toast(`예약 경로가 "${CHANNEL_LABELS[next]}"(으)로 변경되었습니다.`);
+      }));
+    }
     function openRoomPopover(anchor,current,onSelect){
       if(activePopoverAnchor===anchor){closePopovers();return;}
       closePopovers();activePopoverAnchor=anchor;
@@ -1233,31 +1253,44 @@ if (sb) {
     function moveReservationDate(id,date){const rec=state.reservations.find((x)=>x.id===id);if(!rec||!canMoveDate(rec)||rec.date===date)return;const prev=rec.date;rec.date=date;rec.updatedBy=state.currentUser;rec.updatedAt=new Date().toISOString();recordHistory("예약","수정",`${rec.name} 날짜 ${prev} → ${date}`,rec.branch);saveState();renderDashboard();toast(`${rec.name} 예약을 ${formatKoreanFullDate(date)}로 옮겼습니다.`);}
     // 네이버 메일에는 이름이 가려지고 전화번호가 없어, 예약자관리 목록을 붙여넣어 예약번호로 맞춰 채움
     function parseNaverList(text){
-      const list=[],re=/(\+?\d{1,4}(?:[- ]\d{2,5}){2,3}|0\d{9,10})\s+(\d{9,11})(?![\d-])/g;let m,from=0;
+      const PHONE="(?:\\+?\\d{1,4}(?:[- ]\\d{2,5}){2,3}|0\\d{9,10})",STATUS="확정대기|확정|취소|신청|대기|이용완료|완료|노쇼|변경";
+      const list=[],re=new RegExp(`((?:(?:방문자\\s*:?\\s*)?${PHONE}\\s+){1,2})(\\d{9,11})(?![\\d-])`,"g");let m,from=0;
       while((m=re.exec(text))){
-        const before=text.slice(from,m.index).split(/[\n\r\t]+/).map((v)=>v.trim()).filter(Boolean);from=re.lastIndex;
-        list.push({name:(before.at(-1)||"").replace(/^(확정|취소|신청|대기|완료|이용완료|노쇼)\s+/,""),phone:formatPhoneHyphen(m[1]),bookingId:m[2]});
+        let cells=text.slice(from,m.index).split(/[\n\r\t]+/).map((v)=>v.trim()).filter(Boolean);from=re.lastIndex;
+        const phones=(m[1].match(new RegExp(PHONE,"g"))||[]).map(formatPhoneHyphen),at=cells.findLastIndex((v)=>new RegExp(`^(${STATUS})(\\s|$)`).test(v));
+        // 상태 칸부터 전화번호 앞까지가 이 예약의 이름 칸 (예약자, 있으면 그 아래 방문자)
+        if(at>=0){cells=cells.slice(at);cells[0]=cells[0].replace(new RegExp(`^(${STATUS})\\s*`),"");}else cells=cells.slice(-phones.length);
+        const coupon=cells.some((v)=>/쿠폰/.test(v));cells=cells.filter((v)=>v&&!/쿠폰/.test(v));
+        const at2=cells.findIndex((v,i)=>i>0&&/방문자/.test(v)),vi=at2>0?at2:phones.length>1&&cells.length>1?1:-1,clean=(v)=>String(v||"").replace(/방문자/g,"").replace(/[():：<>[\]]/g," ").trim();
+        const vName=vi>0?clean(cells[vi])||clean(cells[vi+1]):"",vPhone=phones[1]||"";
+        list.push({bookingId:m[2],phone:phones[0],names:(vi>0?cells.slice(0,vi):cells),coupon,visitor:vName||vPhone?[vName,vPhone].filter(Boolean).join(", "):""});
       }
       return list;
     }
     function matchesMaskedName(masked,name){const v=String(masked||"").trim();if(!v.includes("*"))return true;const head=v.slice(0,v.indexOf("*")),tail=v.slice(v.lastIndexOf("*")+1);return !name.includes("*")&&name.length>head.length+tail.length&&name.startsWith(head)&&name.endsWith(tail);}
     function needsNaverContact(r){return r.externalSource==="naver"&&!r.deletedAt&&(!isKnownName(r.name)||normalizePhoneDigits(r.phone).length<8);}
-    function applyNaverList(text){
-      const res={read:0,filled:0,already:0,missing:0,mismatch:0},byId=new Map(),seen=new Set();
+    function applyNaverList(text,couponIds=[]){
+      const res={read:0,filled:0,already:0,missing:0,mismatch:0,coupon:0,visitor:0},byId=new Map(),seen=new Set(),coupons=new Set(couponIds.map(String));
       state.reservations.filter((r)=>r.externalSource==="naver"&&!r.deletedAt).forEach((r)=>[...(r.customFields?._mail?.ids||[]),r.externalId].forEach((id)=>byId.set(String(id),r)));
-      const branches=new Map();
+      const branches=new Map(),append=(cur,add)=>[String(cur||"").trim(),add].filter(Boolean).join(", ");
       parseNaverList(text).forEach((it)=>{
         if(seen.has(it.bookingId))return;seen.add(it.bookingId);
         res.read++;const rec=byId.get(it.bookingId);
         if(!rec){res.missing++;return;}
-        if(!needsNaverContact(rec)){res.already++;return;}
-        // 번호가 같아도 가려진 이름과 맞지 않으면 다른 줄을 읽은 것일 수 있어 건드리지 않음
-        if(!isKnownName(it.name)||!matchesMaskedName(rec.name,it.name)){res.mismatch++;return;}
-        if(!isKnownName(rec.name))rec.name=it.name;
-        if(normalizePhoneDigits(rec.phone).length<8)rec.phone=it.phone;
-        rec.updatedBy=state.currentUser;rec.updatedAt=new Date().toISOString();res.filled++;branches.set(rec.branch,(branches.get(rec.branch)||0)+1);
+        const digits=normalizePhoneDigits(rec.phone),needs=needsNaverContact(rec),name=it.names.find((n)=>isKnownName(n)&&matchesMaskedName(rec.name,n));
+        // 번호가 같아도 이름이나 연락처가 맞지 않으면 다른 줄을 읽은 것일 수 있어 건드리지 않음
+        if(needs?!name:!(it.names.includes(rec.name)||digits===normalizePhoneDigits(it.phone))){if(needs)res.mismatch++;else res.already++;return;}
+        let changed=false;
+        if(needs){if(!isKnownName(rec.name))rec.name=name;if(digits.length<8)rec.phone=it.phone;res.filled++;changed=true;}else res.already++;
+        // 쿠폰과 방문자는 예약마다 한 번만 적음 (직원이 지운 뒤 다시 생기지 않게)
+        const done={...(rec.customFields?._naver||{})};
+        if((it.coupon||coupons.has(it.bookingId))&&!done.coupon){if(!String(rec.etc||"").includes("쿠폰(음료)"))rec.etc=append(rec.etc,"쿠폰(음료)");done.coupon=true;res.coupon++;changed=true;}
+        if(it.visitor&&!done.visitor){if(!String(rec.memo||"").includes("<방문자:"))rec.memo=append(rec.memo,`<방문자:${it.visitor}>`);done.visitor=true;res.visitor++;changed=true;}
+        if(!changed)return;
+        if(done.coupon||done.visitor)rec.customFields={...(rec.customFields||{}),_naver:done};
+        rec.updatedBy=state.currentUser;rec.updatedAt=new Date().toISOString();branches.set(rec.branch,(branches.get(rec.branch)||0)+1);
       });
-      if(res.filled){branches.forEach((n,b)=>recordHistory("예약","수정",`네이버 목록 붙여넣기로 이름·전화번호 ${n}건 채움`,b));saveState();renderKeepingFocus(renderDashboard);}
+      if(branches.size){branches.forEach((n,b)=>recordHistory("예약","수정",`네이버 목록으로 이름·연락처·쿠폰·방문자 ${n}건 채움`,b));saveState();renderKeepingFocus(renderDashboard);}
       return res;
     }
     function syncNaverFillBtn(){const btn=document.getElementById("naverFillBtn"),today=dateStrFromOffset(0),n=state.reservations.filter((r)=>r.branch===state.branch&&r.date>=today&&r.attendanceStatus!=="cancelled"&&needsNaverContact(r)).length;btn.classList.toggle("hidden",isViewer());btn.textContent=n?`네이버 연락처 없음 ${n}건 · 채우기`:"네이버 연락처 채우기";}
@@ -1314,7 +1347,7 @@ if (sb) {
         table.appendChild(tbody);
       }
       const tp=table.querySelector("#togglePastBtn");if(tp)tp.addEventListener("click",(e)=>{e.stopPropagation();state.hidePast=!state.hidePast;saveState();renderDashboard();});
-      table.querySelectorAll("[data-toggle-channel]").forEach((btn)=>btn.addEventListener("click",(e)=>{e.stopPropagation();if(isViewer()){toast("보기용 권한은 수정할 수 없습니다.",true);return;}const rec=state.reservations.find((x)=>x.id===btn.dataset.toggleChannel);if(!rec||!["직접기입","전화"].includes(rec.channel))return;const prev=rec.channel;rec.channel=rec.channel==="직접기입"?"전화":"직접기입";rec.externalSource=rec.channel==="전화"?"phone":"manual";rec.updatedBy=state.currentUser;rec.updatedAt=new Date().toISOString();recordHistory("예약","수정",`${rec.name} 채널 ${prev} → ${rec.channel}`,rec.branch);saveState();renderDashboard();toast(`채널이 "${rec.channel}"으로 변경되었습니다.`);}));
+      table.querySelectorAll("[data-toggle-channel]").forEach((btn)=>btn.addEventListener("click",(e)=>{e.stopPropagation();if(isViewer()){toast("보기용 권한은 수정할 수 없습니다.",true);return;}const rec=state.reservations.find((x)=>x.id===btn.dataset.toggleChannel);if(rec&&isOperator()){openChannelPopover(btn,rec);return;}if(!rec||!["직접기입","전화"].includes(rec.channel))return;const prev=rec.channel;rec.channel=rec.channel==="직접기입"?"전화":"직접기입";rec.externalSource=rec.channel==="전화"?"phone":"manual";rec.updatedBy=state.currentUser;rec.updatedAt=new Date().toISOString();recordHistory("예약","수정",`${rec.name} 채널 ${prev} → ${rec.channel}`,rec.branch);saveState();renderDashboard();toast(`채널이 "${rec.channel}"으로 변경되었습니다.`);}));
       table.querySelectorAll("textarea.inline-edit").forEach((ta)=>{autoResize(ta);ta.addEventListener("input",()=>autoResize(ta));});
       table.querySelectorAll(".inline-edit[data-f]").forEach((el)=>el.addEventListener("change",(e)=>{if(isViewer()){renderDashboard();toast("보기용 권한은 수정할 수 없습니다.",true);return;}const rec=state.reservations.find((x)=>x.id===e.target.closest("tr").dataset.id);if(!rec)return;const f=e.target.dataset.f,prev=rec[f];if(f==="name"){if(!canEditNameInDashboard(rec,visitCounts())){renderDashboard();return;}rec.name=e.target.value.trim()||"미입력";}else if(f==="phone"){if(!canEditPhoneInDashboard(rec,visitCounts())){renderDashboard();toast("등록/매칭된 연락처는 수정할 수 없습니다.",true);return;}rec.phone=formatPhoneHyphen(e.target.value)||"-";}else if(f==="deposit")rec.deposit=parseMoney(e.target.value);else rec[f]=e.target.value;rec.updatedBy=state.currentUser;rec.updatedAt=new Date().toISOString();recordHistory("예약","수정",`${rec.name} [${f}] "${prev}" → "${rec[f]}"`,rec.branch);saveState();renderDashboard();toast("저장됨");}));
       table.querySelectorAll("[data-cycle-status]").forEach((btn)=>btn.addEventListener("click",()=>{if(isViewer()){toast("보기용 권한은 수정할 수 없습니다.",true);return;}const rec=state.reservations.find((x)=>x.id===btn.dataset.cycleStatus);if(!rec)return;const ord=["confirmed","visited","cancelled","noshow"],prev=rec.attendanceStatus||"confirmed";rec.attendanceStatus=ord[(ord.indexOf(prev)+1)%ord.length];rec.updatedBy=state.currentUser;recordHistory("예약","수정",`${rec.name} 상태 ${prev} → ${rec.attendanceStatus}`,rec.branch);saveState();renderDashboard();}));
@@ -1447,16 +1480,18 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     {
       const box=document.getElementById("naverFillBackdrop"),input=document.getElementById("naverFillText"),out=document.getElementById("naverFillResult");
       const close=()=>{box.classList.add("hidden");input.value="";};
-      const summary=(r)=>[`목록 ${r.read}건 중 ${r.filled}건을 채웠습니다.`,r.already&&`이미 채워진 예약 ${r.already}건`,r.missing&&`대시보드에 없는 예약 ${r.missing}건`,r.mismatch&&`이름이 맞지 않아 건너뛴 예약 ${r.mismatch}건`].filter(Boolean).join("\n");
+      const summary=(r)=>[`목록 ${r.read}건 중 ${r.filled}건을 채웠습니다.`,r.already&&`이미 채워진 예약 ${r.already}건`,r.missing&&`대시보드에 없는 예약 ${r.missing}건`,r.mismatch&&`이름이 맞지 않아 건너뛴 예약 ${r.mismatch}건`,r.coupon&&`쿠폰(음료) 표시 ${r.coupon}건`,r.visitor&&`방문자 추가 ${r.visitor}건`].filter(Boolean).join("\n");
       const HELPER_ERRORS={"no-biz":"네이버 예약자관리 화면을 지점마다 한 번씩 연 뒤 다시 눌러주세요.",login:"네이버 로그인이 필요합니다. 열린 화면에서 로그인한 뒤 다시 눌러주세요.",masked:"번호가 가려져 있습니다. 열린 네이버 화면 위쪽에서 개인정보 조회를 켠 뒤 다시 눌러주세요.",empty:"네이버 목록을 읽지 못했습니다. 위 방법으로 직접 붙여넣어 주세요.",busy:"이미 읽는 중입니다. 잠시만 기다려 주세요.",reload:"대시보드를 새로고침(Ctrl+F5)한 뒤 다시 눌러주세요.",closed:"네이버 화면이 닫혀 중단했습니다. 다시 눌러주세요.",timeout:"응답이 없습니다. 대시보드를 새로고침한 뒤 다시 눌러주세요."};
-      let helperTimer=null;
+      let helperTimer=null,samples=[];
+      document.getElementById("naverFillSample").addEventListener("click",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([samples.join("\n\n")],{type:"text/plain;charset=utf-8"}));a.download="네이버_화면구조.txt";a.click();URL.revokeObjectURL(a.href);});
       const finish=(result)=>{
         if(!helperTimer)return;clearTimeout(helperTimer);
         if(isUserEditing()){helperTimer=setTimeout(()=>finish(result),1000);return;} // 표에 입력 중이면 끝난 뒤에 채움
         helperTimer=null;
         const pages=Array.isArray(result?.pages)?result.pages:[],lines=[];
-        if(pages.length){lines.push(summary(applyNaverList(pages.map((p)=>String(p.text||"")).join("\n"))));const short=pages.reduce((n,p)=>n+Math.max(0,(p.total||0)-(p.count||0)),0);if(short)lines.push(`네이버 목록에서 ${short}건은 읽지 못했습니다. 다시 눌러주세요.`);}
+        if(pages.length){lines.push(summary(applyNaverList(pages.map((p)=>String(p.text||"")).join("\n"),pages.flatMap((p)=>p.coupons||[]))));if(pages.some((p)=>!Array.isArray(p.coupons)))lines.push("쿠폰을 읽으려면 크롬 확장 프로그램을 새 버전으로 바꿔주세요.");samples=pages.flatMap((p)=>p.samples||[]);document.getElementById("naverFillSample").classList.toggle("hidden",!samples.length);const short=pages.reduce((n,p)=>n+Math.max(0,(p.total||0)-(p.count||0)),0);if(short)lines.push(`네이버 목록에서 ${short}건은 읽지 못했습니다. 다시 눌러주세요.`);}
         if(result?.error)lines.push(HELPER_ERRORS[result.error]||"네이버 목록을 읽지 못했습니다. 위 방법으로 직접 붙여넣어 주세요.");
+        if(result?.branches&&result.branches<BRANCHES.length)lines.push(`지점 ${BRANCHES.length}곳 중 ${result.branches}곳만 읽었습니다. 빠진 지점의 네이버 예약자관리 화면을 한 번 열어주세요.`);
         if(result?.shown)lines.push("뒤쪽에서 다 읽지 못해 네이버 화면을 잠시 띄웠습니다.");
         out.textContent=lines.join("\n");
         if(box.classList.contains("hidden"))toast(lines.join(" "),Boolean(result?.error));
@@ -1550,7 +1585,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     document.getElementById("exportHistoryCsvBtn").addEventListener("click",exportHistoryCsv);
     document.getElementById("resetSavedBtn").addEventListener("click",()=>{if(sb){if(isAdmin()&&confirm("이 PC에 저장된 화면 정보를 지우고 서버에서 다시 불러올까요?")){localStorage.removeItem(STORAGE_KEY);location.reload();}return;}if(isAdmin()&&confirm("샘플로 초기화할까요?")){localStorage.removeItem(STORAGE_KEY);seedData();saveState();renderSummary();}});
     document.getElementById("simCallBtn").addEventListener("click",()=>{setInputMode("phone");document.getElementById("quickBar").classList.add("ringing");setQDate(dateStrFromOffset(1));qPhoneEl.value="010-5512-9081";checkPhoneCandidates(qPhoneEl.value);qMemoEl.value="[AI요약] 내일 19시 4명 룸 요청";autoResize(qMemoEl,32);toast("수신 시뮬레이션 완료");});
-    document.getElementById("qAddBtn").addEventListener("click",async()=>{if(isViewer())return;const pr=qPhoneEl.value.trim(),ch=state.inputMode==="phone"?"전화":"직접기입",chk=validateKoreanPhone(pr,ch);if(!chk.ok){toast(chk.reason,true);return;}const ad=Math.max(0,Number(document.getElementById("qAdults").value||0)),kd=Math.max(0,Number(document.getElementById("qKids").value||0)),nid="r_"+Date.now(),rName=qNameEl.value.trim()||"미입력",rDate=state.qDate||dateStrFromOffset(0);state.reservations.push({id:nid,branch:state.branch,date:rDate,time:state.qTime,pax:ad+kd,kids:kd,room:state.qRoom,duck:roundDuck(state.qDuck),name:rName,phone:formatPhoneHyphen(pr)||"-",menu:document.getElementById("qMenu").value.trim(),memo:qMemoEl.value.trim(),deposit:parseMoney(qDepEl.value),paymentStatus:"unpaid",channel:ch,externalSource:state.inputMode==="phone"?"phone":"manual",externalId:nid,createdBy:state.currentUser||"미지정",updatedBy:state.currentUser||"미지정",updatedAt:new Date().toISOString(),deletedAt:null,customFields:{},etc:"",indicator:"",attendanceStatus:"confirmed"});recordHistory("예약","생성",`${rName} (${rDate} ${state.qTime}, ${ad+kd}명, ${ch})`);saveState();renderDashboard();toast("예약 등록됨");});
+    document.getElementById("qAddBtn").addEventListener("click",async()=>{if(isViewer())return;const pr=qPhoneEl.value.trim(),ch=state.inputMode==="phone"?"전화":"직접기입",chk=validateKoreanPhone(pr,ch);if(!chk.ok){toast(chk.reason,true);return;}const ad=Math.max(0,Number(document.getElementById("qAdults").value||0)),kd=Math.max(0,Number(document.getElementById("qKids").value||0)),nid="r_"+Date.now(),rName=qNameEl.value.trim()||"미입력",rDate=state.qDate||dateStrFromOffset(0);state.reservations.push({id:nid,branch:state.branch,date:rDate,time:state.qTime,pax:ad+kd,kids:kd,room:state.qRoom,duck:roundDuck(state.qDuck),name:rName,phone:formatPhoneHyphen(pr)||"-",menu:document.getElementById("qMenu").value.trim(),memo:qMemoEl.value.trim(),deposit:parseMoney(qDepEl.value),paymentStatus:"unpaid",channel:ch,externalSource:state.inputMode==="phone"?"phone":"manual",externalId:nid,createdBy:state.currentUser||"미지정",updatedBy:state.currentUser||"미지정",updatedAt:new Date().toISOString(),deletedAt:null,customFields:{},etc:"",indicator:"",attendanceStatus:"confirmed"});recordHistory("예약","생성",`${rName} (${rDate} ${state.qTime}, ${ad+kd}명, ${ch})`);saveState();renderDashboard();clearQuickInputs();toast("예약 등록됨");});
 
     loadUsers(); setQDate(dateStrFromOffset(0)); initSummaryPickers();
     let realtimeChannel = null;
@@ -1650,6 +1685,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
           }));
           markReservationsSynced();
           reapplyUnsavedChanges(unsaved);
+          clearCatchtableDuck();
         }
 
         if (!custQ.error && !credQ.error) {

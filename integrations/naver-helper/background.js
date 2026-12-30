@@ -6,11 +6,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let running = false;
 
 // 예약자관리 화면을 한 번 열면 그 지점을 기억한다.
-chrome.tabs.onUpdated.addListener(async (_id, _change, tab) => {
+let saving = Promise.resolve();
+chrome.tabs.onUpdated.addListener((_id, _change, tab) => {
   const biz = tab.url?.startsWith(LIST) && tab.url.slice(LIST.length).match(/^(\d+)\/booking-list-view/)?.[1];
   if (!biz) return;
-  const { bizIds = [] } = await chrome.storage.local.get("bizIds");
-  if (!bizIds.includes(biz)) await chrome.storage.local.set({ bizIds: [...bizIds, biz] });
+  // 여러 지점을 잇달아 열어도 서로 덮어쓰지 않게 차례로 저장한다.
+  saving = saving.then(async () => {
+    const { bizIds = [] } = await chrome.storage.local.get("bizIds");
+    if (!bizIds.includes(biz)) await chrome.storage.local.set({ bizIds: [...bizIds, biz] });
+  }).catch(() => {});
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -63,7 +67,7 @@ async function readAll(home, days) {
   }
   await chrome.tabs.remove(tab.id).catch(() => {});
   if (shown) await chrome.tabs.update(home.id, { active: true }).catch(() => {});
-  return { pages, shown };
+  return { pages, shown, branches: order.length };
 }
 
 async function readTab(tabId) {
@@ -86,13 +90,54 @@ async function readTab(tabId) {
 
 // 네이버 화면 안에서 실행된다. 목록을 아래로 내리며 보이는 글자를 모은다.
 async function readList() {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), ids = new Set(), parts = [], end = Date.now() + 45000;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), ids = new Set(), rows = new Map(), parts = [], end = Date.now() + 45000;
   const grab = () => {
     const sel = getSelection(); sel.selectAllChildren(document.body); const text = sel.toString(); sel.removeAllRanges();
     const before = ids.size;
     text.split(/\s+/).filter((v) => /^[1-9]\d{8,10}$/.test(v)).forEach((v) => ids.add(v));
-    if (ids.size > before) parts.push(text);
+    if (ids.size > before) { parts.push(text); inspectRows(); }
     return text;
+  };
+  // 상태(확정·취소) 버튼 오른쪽 위에 작은 쿠폰 아이콘이 있는지 화면 위치로 찾는다.
+  const STATUS = /^(확정대기|확정|취소|신청|대기|이용완료|완료|노쇼|변경)$/;
+  const inspectRows = () => {
+    const leaves = [...document.body.querySelectorAll("*")].filter((el) => !["SCRIPT", "STYLE"].includes(el.tagName) && [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
+    const own = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join("").trim();
+    const box = (el) => { const r = el.getBoundingClientRect(); return { el, r, y: r.top + r.height / 2 }; };
+    const badges = leaves.filter((el) => STATUS.test(own(el))).map(box).filter((b) => b.r.width);
+    for (const id of leaves.filter((el) => /^[1-9]\d{8,10}$/.test(own(el))).map(box)) {
+      const key = own(id.el);
+      if (rows.has(key) || !id.r.width) continue;
+      const badge = badges.filter((b) => b.r.left < id.r.left && Math.abs(b.y - id.y) < 25).sort((a, b) => Math.abs(a.y - id.y) - Math.abs(b.y - id.y))[0];
+      if (!badge) continue;
+      let cell = badge.el;
+      for (let i = 0; i < 4 && cell.parentElement && !cell.parentElement.contains(id.el) && cell.parentElement.getBoundingClientRect().height <= 130; i++) cell = cell.parentElement;
+      rows.set(key, { coupon: hasIcon(cell, badge), el: id.el, cell });
+    }
+  };
+  const hasIcon = (cell, badge) => {
+    const near = (r) => { const x = r.left + r.width / 2, y = r.top + r.height / 2; return r.width >= 7 && r.width <= 26 && r.height >= 7 && r.height <= 26 && x > badge.r.left + badge.r.width / 2 && x < badge.r.right + 26 && y > badge.r.top - 22 && y < badge.r.top + 7; };
+    for (const el of [cell, ...cell.querySelectorAll("*")]) {
+      const label = [el.getAttribute("class"), el.getAttribute("alt"), el.getAttribute("title"), el.getAttribute("aria-label"), el.getAttribute("src"), el.getAttribute("href")].join(" ");
+      if (/coupon|쿠폰/i.test(label)) return true;
+      const st = getComputedStyle(el), paint = (s) => s.backgroundImage !== "none" || (s.maskImage || "none") !== "none";
+      if (!el.contains(badge.el) && near(el.getBoundingClientRect()) && (/^(svg|img|canvas)$/i.test(el.tagName) || paint(st))) return true;
+      for (const p of ["::before", "::after"]) {
+        const s = getComputedStyle(el, p), w = parseFloat(s.width);
+        if (s.content !== "none" && s.content !== "normal" && el.contains(badge.el) && paint(s) && w >= 7 && w <= 26 && s.position === "absolute") return true;
+      }
+    }
+    return false;
+  };
+  // 화면이 예상과 다를 때 살펴볼 수 있게, 글자를 모두 가린 구조만 남긴다.
+  const outline = (el) => {
+    const hide = (v) => v.replace(/방문자|쿠폰|확정|취소|예약자/g, (w) => `\u0001${"방문자 쿠폰 확정 취소 예약자".split(" ").indexOf(w)}\u0002`).replace(/[^\s\u0001\u0002<>:(),.\-+]/g, (c, i, all) => (all[i - 1] === "\u0001" && all[i + 1] === "\u0002" ? c : /\d/.test(c) ? "0" : "가")).replace(/\u0001(\d)\u0002/g, (_, i) => "방문자 쿠폰 확정 취소 예약자".split(" ")[i]);
+    const copy = el.cloneNode(true), all = [copy, ...copy.querySelectorAll("*")];
+    for (const n of all) {
+      for (const a of [...n.attributes]) if (!["class", "style", "d", "viewBox", "width", "height"].includes(a.name)) n.setAttribute(a.name, hide(a.value));
+      for (const t of n.childNodes) if (t.nodeType === 3) t.data = hide(t.data); else if (t.nodeType === 8) t.data = "";
+    }
+    return copy.outerHTML.slice(0, 9000);
   };
   const totalOf = (text) => { const m = text.match(/(?:^|\s)([\d,]+)\s*건(?:\s|$)/); return m ? Number(m[1].replace(/,/g, "")) : null; };
   let total = null, idle = 0, seenAt = 0;
@@ -117,5 +162,9 @@ async function readList() {
   const text = parts.join("\n");
   if (ids.size && !/\d{3,4}-\d{4}\s+\d{9,11}/.test(text) && /\*{2,}/.test(text)) return { error: "masked" };
   if (!ids.size && total !== 0) return { error: "empty" };
-  return { text, total, count: ids.size };
+  let coupons = [...rows].filter(([, r]) => r.coupon).map(([id]) => id);
+  if (coupons.length >= 10 && coupons.length === rows.size) coupons = []; // 모든 줄에 있으면 쿠폰이 아닌 장식으로 본다
+  const live = [...rows].filter(([, r]) => r.el.isConnected), picked = [live.find(([, r]) => r.coupon), live.find(([, r]) => !r.coupon), live.find(([, r]) => { let n = r.el; for (let i = 0; i < 6 && n; i++, n = n.parentElement) if (n.textContent.length < 600 && /방문자/.test(n.textContent)) return true; })];
+  const samples = [...new Set(picked.filter(Boolean).map(([, r]) => { let n = r.el; while (n.parentElement && !n.contains(r.cell) && n.parentElement.getBoundingClientRect().height <= 220) n = n.parentElement; return (n.contains(r.cell) ? "" : outline(r.cell) + "\n") + outline(n); }))];
+  return { text, total, count: ids.size, coupons, samples };
 }
