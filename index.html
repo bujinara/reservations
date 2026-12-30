@@ -1171,10 +1171,11 @@ if (sb) {
     function matchesMaskedName(masked,name){const v=String(masked||"").trim();if(!v.includes("*"))return true;const head=v.slice(0,v.indexOf("*")),tail=v.slice(v.lastIndexOf("*")+1);return !name.includes("*")&&name.length>head.length+tail.length&&name.startsWith(head)&&name.endsWith(tail);}
     function needsNaverContact(r){return r.externalSource==="naver"&&!r.deletedAt&&(!isKnownName(r.name)||normalizePhoneDigits(r.phone).length<8);}
     function applyNaverList(text){
-      const res={read:0,filled:0,already:0,missing:0,mismatch:0},byId=new Map();
+      const res={read:0,filled:0,already:0,missing:0,mismatch:0},byId=new Map(),seen=new Set();
       state.reservations.filter((r)=>r.externalSource==="naver"&&!r.deletedAt).forEach((r)=>[...(r.customFields?._mail?.ids||[]),r.externalId].forEach((id)=>byId.set(String(id),r)));
       const branches=new Map();
       parseNaverList(text).forEach((it)=>{
+        if(seen.has(it.bookingId))return;seen.add(it.bookingId);
         res.read++;const rec=byId.get(it.bookingId);
         if(!rec){res.missing++;return;}
         if(!needsNaverContact(rec)){res.already++;return;}
@@ -1373,14 +1374,35 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     {
       const box=document.getElementById("naverFillBackdrop"),input=document.getElementById("naverFillText"),out=document.getElementById("naverFillResult");
       const close=()=>{box.classList.add("hidden");input.value="";};
-      document.getElementById("naverFillBtn").addEventListener("click",()=>{if(isViewer())return;out.textContent="";input.value="";box.classList.remove("hidden");input.focus();});
+      const summary=(r)=>[`목록 ${r.read}건 중 ${r.filled}건을 채웠습니다.`,r.already&&`이미 채워진 예약 ${r.already}건`,r.missing&&`대시보드에 없는 예약 ${r.missing}건`,r.mismatch&&`이름이 맞지 않아 건너뛴 예약 ${r.mismatch}건`].filter(Boolean).join("\n");
+      const HELPER_ERRORS={"no-biz":"네이버 예약자관리 화면을 지점마다 한 번씩 연 뒤 다시 눌러주세요.",login:"네이버 로그인이 필요합니다. 열린 화면에서 로그인한 뒤 다시 눌러주세요.",masked:"번호가 가려져 있습니다. 열린 네이버 화면 위쪽에서 개인정보 조회를 켠 뒤 다시 눌러주세요.",empty:"네이버 목록을 읽지 못했습니다. 위 방법으로 직접 붙여넣어 주세요.",busy:"이미 읽는 중입니다. 잠시만 기다려 주세요.",reload:"대시보드를 새로고침(Ctrl+F5)한 뒤 다시 눌러주세요.",closed:"네이버 화면이 닫혀 중단했습니다. 다시 눌러주세요.",timeout:"응답이 없습니다. 대시보드를 새로고침한 뒤 다시 눌러주세요."};
+      let helperTimer=null;
+      const finish=(result)=>{
+        if(!helperTimer)return;clearTimeout(helperTimer);helperTimer=null;
+        const pages=Array.isArray(result?.pages)?result.pages:[],lines=[];
+        if(pages.length){lines.push(summary(applyNaverList(pages.map((p)=>String(p.text||"")).join("\n"))));const short=pages.reduce((n,p)=>n+Math.max(0,(p.total||0)-(p.count||0)),0);if(short)lines.push(`네이버 목록에서 ${short}건은 읽지 못했습니다. 다시 눌러주세요.`);}
+        if(result?.error)lines.push(HELPER_ERRORS[result.error]||"네이버 목록을 읽지 못했습니다. 위 방법으로 직접 붙여넣어 주세요.");
+        out.textContent=lines.join("\n");
+      };
+      window.addEventListener("message",(e)=>{if(e.source===window&&e.origin===location.origin&&e.data?.type==="naver-fill-result")finish(e.data.result);});
+      document.getElementById("naverFillBtn").addEventListener("click",()=>{
+        if(isViewer())return;input.value="";box.classList.remove("hidden");
+        if(helperTimer)return;
+        out.textContent="";
+        if(!document.documentElement.dataset.naverHelper){input.focus();return;}
+        // 도우미(크롬 확장 프로그램)가 있으면 목록을 자동으로 읽음
+        const last=state.reservations.filter((r)=>r.attendanceStatus!=="cancelled"&&needsNaverContact(r)).reduce((d,r)=>r.date>d?r.date:d,dateStrFromOffset(0));
+        out.textContent="네이버 목록을 읽는 중입니다. 화면이 잠시 바뀌어도 그대로 두세요.";
+        helperTimer=setTimeout(()=>finish({error:"timeout"}),240000);
+        window.postMessage({type:"naver-fill-request",days:Math.round((parseDateLocal(last)-parseDateLocal(dateStrFromOffset(0)))/86400000)},location.origin);
+      });
       document.getElementById("naverFillClose").addEventListener("click",close);
       box.addEventListener("keydown",(e)=>{if(e.key==="Escape")close();});
       input.addEventListener("input",()=>{
         const text=input.value;if(!text.trim())return;input.value="";
         const r=applyNaverList(text);
         if(!r.read){out.textContent=/\d-\*{2,}|\*{3,}/.test(text)?"번호가 가려져 있습니다. 네이버 화면 위쪽에서 개인정보 조회를 켠 뒤 다시 복사해 주세요.":"예약 목록을 찾지 못했습니다. 예약자관리 목록 화면에서 다시 복사해 주세요.";return;}
-        out.textContent=[`목록 ${r.read}건 중 ${r.filled}건을 채웠습니다.`,r.already&&`이미 채워진 예약 ${r.already}건`,r.missing&&`대시보드에 없는 예약 ${r.missing}건`,r.mismatch&&`이름이 맞지 않아 건너뛴 예약 ${r.mismatch}건`].filter(Boolean).join("\n");
+        out.textContent=summary(r);
       });
     }
     qDepEl.addEventListener("input",(e)=>{e.target.value=fmtMoney(e.target.value);});
