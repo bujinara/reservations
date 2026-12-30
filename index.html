@@ -308,6 +308,10 @@
     .duck-step-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
     .duck-step-btn { border: 1px solid var(--line); background: #f9f9fb; border-radius: 7px; padding: 6px 2px; cursor: pointer; }
     .time-popover { display: flex; flex-wrap: wrap; gap: 8px; width: 220px; }
+    .naver-fill-btn { border: 1px solid #03c75a; background: #03c75a; color: #fff; border-radius: 999px; padding: 3px 12px; cursor: pointer; white-space: nowrap; }
+    #naverFillBackdrop .login-card { width: min(460px, 94vw); }
+    #naverFillText { width: 100%; height: 110px; box-sizing: border-box; padding: 10px; border: 2px dashed #03c75a; border-radius: 10px; font: inherit; resize: none; }
+    #naverFillSteps { margin: 8px 0 12px; padding-left: 20px; line-height: 1.7; } #naverFillResult { white-space: pre-line; line-height: 1.6; margin: 10px 0; min-height: 1.6em; }
     .move-date-btn { flex: 1 0 100%; padding: 7px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-weight: 600; cursor: pointer; }
     .quick-row input.q-name[readonly] { background: #e5e5ea; cursor: not-allowed; }
     .wheel-col { flex: 1; max-height: 220px; overflow-y: auto; border: 1px solid var(--line-soft); border-radius: 8px; padding: 4px; }
@@ -409,6 +413,15 @@
   </style>
 </head>
 <body data-branch="인천 본관" data-view="dashboard">
+  <div id="naverFillBackdrop" class="login-backdrop hidden">
+    <div class="login-card">
+      <h2>네이버 이름·전화번호 채우기</h2>
+      <ol id="naverFillSteps"><li>네이버 <strong>예약자관리</strong> 목록을 맨 아래까지 내립니다.</li><li><strong>Ctrl+A</strong>, <strong>Ctrl+C</strong>를 차례로 누릅니다.</li><li>아래 칸을 누르고 <strong>Ctrl+V</strong>를 누릅니다.</li></ol>
+      <textarea id="naverFillText" placeholder="여기에 붙여넣기 (Ctrl+V)"></textarea>
+      <div id="naverFillResult" aria-live="polite"></div>
+      <button type="button" id="naverFillClose" class="btn">닫기</button>
+    </div>
+  </div>
   <div id="storeLoginBackdrop" class="login-backdrop hidden">
     <form id="storeLoginForm" class="login-card">
       <h2>매장 계정 로그인</h2>
@@ -522,7 +535,7 @@
     </section>
 
     <section id="duckStrip" class="duck-strip">
-      <div class="duck-metrics"><strong>오늘 오리 현황</strong><span>입고: <button type="button" id="duckStockBtn" class="duck-stock-btn">20</button>마리</span><span>주문: <strong id="duckOrdered">0</strong>마리</span><span>남은수량: <strong id="duckRemaining" class="duck-rem-ok">20</strong>마리</span></div>
+      <div class="duck-metrics"><strong>오늘 오리 현황</strong><span>입고: <button type="button" id="duckStockBtn" class="duck-stock-btn">20</button>마리</span><span>주문: <strong id="duckOrdered">0</strong>마리</span><span>남은수량: <strong id="duckRemaining" class="duck-rem-ok">20</strong>마리</span><button type="button" id="naverFillBtn" class="naver-fill-btn hidden"></button></div>
     </section>
     <div id="fixedTheadWrap" class="fixed-thead-wrap"><table class="sheet" id="fixedHeadTable"></table></div>
   </div>
@@ -1146,6 +1159,35 @@ if (sb) {
     // 네이버·캐치테이블 예약 날짜는 그쪽 변경 메일로만 바뀜
     function canMoveDate(rec){return !isViewer()&&(rec.channel==="전화"||rec.channel==="직접기입");}
     function moveReservationDate(id,date){const rec=state.reservations.find((x)=>x.id===id);if(!rec||!canMoveDate(rec)||rec.date===date)return;const prev=rec.date;rec.date=date;rec.updatedBy=state.currentUser;rec.updatedAt=new Date().toISOString();recordHistory("예약","수정",`${rec.name} 날짜 ${prev} → ${date}`,rec.branch);saveState();renderDashboard();toast(`${rec.name} 예약을 ${formatKoreanFullDate(date)}로 옮겼습니다.`);}
+    // 네이버 메일에는 이름이 가려지고 전화번호가 없어, 예약자관리 목록을 붙여넣어 예약번호로 맞춰 채움
+    function parseNaverList(text){
+      const list=[],re=/(\+?\d{1,4}(?:[- ]\d{2,5}){2,3}|0\d{9,10})\s+(\d{9,11})(?![\d-])/g;let m,from=0;
+      while((m=re.exec(text))){
+        const before=text.slice(from,m.index).split(/[\n\r\t]+/).map((v)=>v.trim()).filter(Boolean);from=re.lastIndex;
+        list.push({name:(before.at(-1)||"").replace(/^(확정|취소|신청|대기|완료|이용완료|노쇼)\s+/,""),phone:formatPhoneHyphen(m[1]),bookingId:m[2]});
+      }
+      return list;
+    }
+    function matchesMaskedName(masked,name){const v=String(masked||"").trim();if(!v.includes("*"))return true;const head=v.slice(0,v.indexOf("*")),tail=v.slice(v.lastIndexOf("*")+1);return !name.includes("*")&&name.length>head.length+tail.length&&name.startsWith(head)&&name.endsWith(tail);}
+    function needsNaverContact(r){return r.externalSource==="naver"&&!r.deletedAt&&(!isKnownName(r.name)||normalizePhoneDigits(r.phone).length<8);}
+    function applyNaverList(text){
+      const res={read:0,filled:0,already:0,missing:0,mismatch:0},byId=new Map();
+      state.reservations.filter((r)=>r.externalSource==="naver"&&!r.deletedAt).forEach((r)=>[...(r.customFields?._mail?.ids||[]),r.externalId].forEach((id)=>byId.set(String(id),r)));
+      const branches=new Map();
+      parseNaverList(text).forEach((it)=>{
+        res.read++;const rec=byId.get(it.bookingId);
+        if(!rec){res.missing++;return;}
+        if(!needsNaverContact(rec)){res.already++;return;}
+        // 번호가 같아도 가려진 이름과 맞지 않으면 다른 줄을 읽은 것일 수 있어 건드리지 않음
+        if(!isKnownName(it.name)||!matchesMaskedName(rec.name,it.name)){res.mismatch++;return;}
+        if(!isKnownName(rec.name))rec.name=it.name;
+        if(normalizePhoneDigits(rec.phone).length<8)rec.phone=it.phone;
+        rec.updatedBy=state.currentUser;rec.updatedAt=new Date().toISOString();res.filled++;branches.set(rec.branch,(branches.get(rec.branch)||0)+1);
+      });
+      if(res.filled){branches.forEach((n,b)=>recordHistory("예약","수정",`네이버 목록 붙여넣기로 이름·전화번호 ${n}건 채움`,b));saveState();renderDashboard();}
+      return res;
+    }
+    function syncNaverFillBtn(){const btn=document.getElementById("naverFillBtn"),today=dateStrFromOffset(0),n=state.reservations.filter((r)=>r.branch===state.branch&&r.date>=today&&r.attendanceStatus!=="cancelled"&&needsNaverContact(r)).length;btn.classList.toggle("hidden",isViewer());btn.textContent=n?`네이버 연락처 없음 ${n}건 · 채우기`:"네이버 연락처 채우기";}
     function syncChannelBanner(){const viewer=isViewer(),active=!viewer&&state.channel!=="전체";document.body.classList.toggle("channel-filter-active",active);const banner=document.getElementById("channelBanner"),txt=document.getElementById("channelBannerText");if(!active){banner.classList.add("hidden");return;}txt.textContent=`${CHANNEL_LABELS[state.channel]||state.channel} 예약 필터 적용 중 · ${state.branch} 경로별 목록만 표시됩니다.`;banner.classList.remove("hidden");}
 
     function renderDashboard(){
@@ -1154,6 +1196,7 @@ if (sb) {
       document.getElementById("toggleDeletedBtn").classList.toggle("active",state.showDeleted);
       document.getElementById("branchTabs").classList.toggle("expanded",state.branchMenuOpen);
       document.getElementById("branchMenuToggle").classList.toggle("open",state.branchMenuOpen);
+      syncNaverFillBtn();
       const visibleCols=renderSheetHeaders(getActiveCols()),colSpan=Math.max(1,visibleCols.length),table=document.getElementById("sheetTable");table.querySelectorAll("tbody.day-group").forEach((tb)=>tb.remove());
       const q=viewer?"":state.search.trim().toLowerCase(),vMap=visitCounts(),todayStr=dateStrFromOffset(0);
       for(let i=0;i<state.daysCount;i++){
@@ -1327,6 +1370,19 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     document.getElementById("qClearMatchBtn").addEventListener("click",()=>{candidates=[];syncCandidateBox();});
     qResetNameBtn.addEventListener("click",()=>{clearConfirmedCustomer();qNameEl.value="";qPhoneEl.value="";candidates=[];syncCandidateBox();qPhoneEl.focus();});
     qMemoEl.addEventListener("input",()=>autoResize(qMemoEl,32));
+    {
+      const box=document.getElementById("naverFillBackdrop"),input=document.getElementById("naverFillText"),out=document.getElementById("naverFillResult");
+      const close=()=>{box.classList.add("hidden");input.value="";};
+      document.getElementById("naverFillBtn").addEventListener("click",()=>{if(isViewer())return;out.textContent="";input.value="";box.classList.remove("hidden");input.focus();});
+      document.getElementById("naverFillClose").addEventListener("click",close);
+      box.addEventListener("keydown",(e)=>{if(e.key==="Escape")close();});
+      input.addEventListener("input",()=>{
+        const text=input.value;if(!text.trim())return;input.value="";
+        const r=applyNaverList(text);
+        if(!r.read){out.textContent=/\d-\*{2,}|\*{3,}/.test(text)?"번호가 가려져 있습니다. 네이버 화면 위쪽에서 개인정보 조회를 켠 뒤 다시 복사해 주세요.":"예약 목록을 찾지 못했습니다. 예약자관리 목록 화면에서 다시 복사해 주세요.";return;}
+        out.textContent=[`목록 ${r.read}건 중 ${r.filled}건을 채웠습니다.`,r.already&&`이미 채워진 예약 ${r.already}건`,r.missing&&`대시보드에 없는 예약 ${r.missing}건`,r.mismatch&&`이름이 맞지 않아 건너뛴 예약 ${r.mismatch}건`].filter(Boolean).join("\n");
+      });
+    }
     qDepEl.addEventListener("input",(e)=>{e.target.value=fmtMoney(e.target.value);});
     document.getElementById("sheetScrollWrap").addEventListener("scroll",(e)=>{document.getElementById("fixedTheadWrap").scrollLeft=e.target.scrollLeft;});
     document.querySelectorAll(".nav-tab").forEach((b)=>b.addEventListener("click",()=>switchView(b.dataset.view)));
