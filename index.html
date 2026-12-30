@@ -312,6 +312,8 @@
     #naverFillBackdrop .login-card { width: min(460px, 94vw); }
     #naverFillText { width: 100%; height: 110px; box-sizing: border-box; padding: 10px; border: 2px dashed #03c75a; border-radius: 10px; font: inherit; resize: none; }
     #naverFillSteps { margin: 8px 0 12px; padding-left: 20px; line-height: 1.7; } #naverFillResult { white-space: pre-line; line-height: 1.6; margin: 10px 0; min-height: 1.6em; }
+    .room-custom { grid-column: 1 / -1; display: flex; gap: 5px; } .room-custom input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; font: inherit; }
+    .room-divider { grid-column: 1 / -1; width: 100%; border: 0; border-top: 1px dashed var(--muted); margin: 3px 0; } #qRoomBtn:empty::before { content: "좌석"; color: var(--muted); }
     .move-date-btn { flex: 1 0 100%; padding: 7px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-weight: 600; cursor: pointer; }
     .quick-row input.q-name[readonly] { background: #e5e5ea; cursor: not-allowed; }
     .wheel-col { flex: 1; max-height: 220px; overflow-y: auto; border: 1px solid var(--line-soft); border-radius: 8px; padding: 4px; }
@@ -610,7 +612,7 @@
     function updatePinLockUI(){const st=getPinLockState(),pinEl=document.getElementById("loginPin"),errEl=document.getElementById("loginErr");if(!pinEl||!errEl)return false;const r=st.until-Date.now();if(r>0){pinEl.disabled=true;errEl.textContent=`연속 ${PIN_MAX_FAILS}회 오입력으로 잠겼습니다. ${Math.ceil(r/1000)}초 후 재시도하세요.`;if(!pinLockTimer)pinLockTimer=setInterval(()=>{if(!updatePinLockUI()){clearInterval(pinLockTimer);pinLockTimer=null;errEl.textContent="";pinEl.focus();}},500);return true;}if(st.until>0)resetPinLockState();pinEl.disabled=false;return false;}
     function lockSession(){closePopovers();state.currentUserId=null;state.currentUser=null;state.currentRole=null;try{sessionStorage.removeItem(SESSION_KEY);}catch(e){}syncRoleUI();openLoginModal();toast("화면이 잠겼습니다.");}
 
-    const BRANCHES=["인천 본관","인천 신관","서울 연희점"], DAYS_KR=["일요일","월요일","화요일","수요일","목요일","금요일","토요일"], DAYS_SHORT=["일","월","화","수","목","금","토"], CHANNELS=["네이버","캐치테이블","전화","직접기입"], CHANNEL_LABELS={"네이버":"네이버","캐치테이블":"캐치테이블","전화":"전화","직접기입":"수기입력"}, ROOMS=["","홀","일반","2층창가","3층창가","2층","308","4층","룸요청","301","303","304","306","307","303+4","306+7"], MAX_DEPOSIT=9999999;
+    const BRANCHES=["인천 본관","인천 신관","서울 연희점"], DAYS_KR=["일요일","월요일","화요일","수요일","목요일","금요일","토요일"], DAYS_SHORT=["일","월","화","수","목","금","토"], CHANNELS=["네이버","캐치테이블","전화","직접기입"], CHANNEL_LABELS={"네이버":"네이버","캐치테이블":"캐치테이블","전화":"전화","직접기입":"수기입력"}, ROOMS={"인천 본관":["","홀","일반","2층창가","3층창가","2층","308","4층","301","303","304","306","307","303+4","306+7"],"인천 신관":["","1층홀","2층홀","1층창가","2층창가","1층룸","2층룸"],"서울 연희점":[""]}, ROOM_REQUESTS=["룸요청","창가요청","파티션요청"], MAX_DEPOSIT=9999999;
     const DEFAULT_START_OFFSET=-1, DEFAULT_DAYS_COUNT=8; // 어제 + 오늘부터 7일
     const HOLIDAYS=new Set(["2026-01-01","2026-02-16","2026-02-17","2026-02-18","2026-03-01","2026-05-05","2026-05-24","2026-06-06","2026-08-15","2026-09-24","2026-09-25","2026-10-03","2026-10-09","2026-12-25"]);
     const SWATCHES=[{label:"기본",bar:"",tint:""},{label:"노랑",bar:"#eab308",tint:"#fefce8"},{label:"연두",bar:"#16a34a",tint:"#f0fdf4"},{label:"하늘",bar:"#0284c7",tint:"#f0f9ff"},{label:"분홍",bar:"#db2777",tint:"#fdf2f8"},{label:"보라",bar:"#7c3aed",tint:"#f5f3ff"}];
@@ -861,6 +863,26 @@ document.getElementById("simCallSep")?.classList.toggle("hidden", !canSim);
       try{prev=JSON.parse(localStorage.getItem(KEY)||"[]");localStorage.setItem(KEY,JSON.stringify([...now]));}catch(e){}
       prev.filter((k)=>!now.has(k)).forEach((k)=>[state.manualCustomers,state.customerAffiliations,state.customerNotes,state.customerCredits].forEach((o)=>delete o[k]));
     }
+    // 예전 버전이 넣은 샘플을 지움. 이름과 번호가 모두 샘플과 같을 때만 지우고, 메일로 들어온 예약은 건드리지 않음
+    const SAMPLE_PEOPLE={"01055012211":"강도윤","01041238891":"김민수","0325551234":"오지호","01099213340":"이서연","01022017712":"박지훈","01073195501":"최유진","023328899":"정우성"};
+    const SAMPLE_NOTICES={n_1:"오늘 19시 303+4 VIP 세팅 완료",n_2:"입금 확인 후 알림톡 발송"}, SAMPLE_NOTE="오리 소진 시 홀팀장 보고";
+    function isSampleReservation(r){if(r.custom_fields?._mail)return false;const nameOk=Object.values(SAMPLE_PEOPLE).includes(r.name),phoneName=SAMPLE_PEOPLE[normalizePhoneDigits(r.phone)];return phoneName===r.name||(/^seed_[0-6]$/.test(r.external_id||"")&&(nameOk||Boolean(phoneName)));}
+    function isSampleCustomer(c){const d=String(c.customer_key||"").replace(/^p:/,""),name=SAMPLE_PEOPLE[d];return Boolean(name)&&["",name,d].includes(String(c.name||"").replace(/-/g,""));}
+    async function removeSampleData(res,cust,cred,notices,notes){
+      const take=(list,test)=>{const out=list.filter(test);out.forEach((x)=>list.splice(list.indexOf(x),1));return out;};
+      const rs=take(res,isSampleReservation),kept=new Set(res.map((r)=>`p:${normalizePhoneDigits(r.phone)}`));
+      const keys=Object.keys(SAMPLE_PEOPLE).map((d)=>`p:${d}`).filter((k)=>!kept.has(k)&&!cust.some((c)=>c.customer_key===k&&!isSampleCustomer(c)));
+      const cs=take(cust,(c)=>keys.includes(c.customer_key)),ls=take(cred,(l)=>keys.includes(l.customer_key)),ns=take(notices,(n)=>SAMPLE_NOTICES[n.id]===n.text),bs=notes.filter((n)=>n.content===SAMPLE_NOTE);
+      bs.forEach((n)=>{n.content="";});
+      keys.forEach((k)=>[state.manualCustomers,state.customerAffiliations,state.customerNotes,state.customerCredits].forEach((o)=>delete o[k]));
+      if(!rs.length&&!cs.length&&!ls.length&&!ns.length&&!bs.length)return;
+      const del=async(table,col,list)=>{if(!list.length)return;const{error}=await sb.from(table).delete().in(col,list);if(error)throw error;};
+      try{
+        await del("reservations","id",rs.map((r)=>r.id));await del("credit_logs","id",ls.map((l)=>l.id));await del("customers","customer_key",cs.map((c)=>c.customer_key));await del("branch_notices","id",ns.map((n)=>n.id));
+        if(bs.length){const{error}=await sb.from("branch_notes").upsert(bs.map((n)=>({branch:n.branch,content:"",updated_by:"샘플정리"})));if(error)throw error;}
+        toast(`샘플을 정리했습니다. 예약 ${rs.length}건, 고객 ${cs.length}명`);
+      }catch(e){toast("샘플을 지우지 못했습니다: "+e.message,true);}
+    }
     async function loadState(){
       try{const raw=localStorage.getItem(STORAGE_KEY);if(raw&&applySavedPayload(JSON.parse(raw)))markReservationsSynced();}catch(e){}
       if(sb){
@@ -871,6 +893,7 @@ document.getElementById("simCallSep")?.classList.toggle("hidden", !canSim);
         ]);
         const err=[resQ,custQ,credQ,duckQ,noteQ,noticeQ,histQ].find((x)=>x.error)?.error;
         if(err){toast("Supabase 읽기 오류: "+err.message,true);return;}
+        await removeSampleData(resQ.data,custQ.data,credQ.data,noticeQ.data||[],noteQ.data||[]);
         if(resQ.data){
           state.reservations=resQ.data.map((r)=>({id:r.id,branch:r.branch,date:r.date,time:r.time,pax:r.pax,kids:r.kids,room:r.room,duck:Number(r.duck||0),name:r.name,phone:r.phone,menu:r.menu,memo:r.memo,deposit:Number(r.deposit||0),paymentStatus:r.payment_status,channel:r.channel,externalSource:r.external_source,externalId:r.external_id,etc:r.etc,indicator:r.indicator,attendanceStatus:r.attendance_status,customFields:r.custom_fields||{},createdBy:r.created_by,updatedBy:r.updated_by,updatedAt:r.updated_at,deletedAt:r.deleted_at}));
           markReservationsSynced();
@@ -1146,7 +1169,21 @@ if (sb) {
     function openPayPopover(anchor,rec){if(isViewer()){toast("보기용 권한은 수정할 수 없습니다.",true);return;}if(activePopoverAnchor===anchor){closePopovers();return;}closePopovers();activePopoverAnchor=anchor;const cur=rec.paymentStatus||"unpaid",pop=document.createElement("div");pop.className="popover pay-popover";pop.innerHTML=[{k:"unpaid",l:"미입금"},{k:"paid",l:"입금완료"},{k:"refunded",l:"환불완료"}].map((o)=>`<button type="button" class="pay-opt ${cur===o.k?"selected":""}" data-pay="${o.k}">${o.l}</button>`).join("");document.getElementById("popoverHost").appendChild(pop);placePopoverDocSmart(pop,anchor,140,140);pop.querySelectorAll("[data-pay]").forEach((b)=>b.addEventListener("click",()=>{const prev=rec.paymentStatus||"unpaid";rec.paymentStatus=b.dataset.pay;rec.updatedBy=state.currentUser;rec.updatedAt=new Date().toISOString();recordHistory("예약","수정",`${rec.name} 결제상태 ${prev} → ${rec.paymentStatus}`,rec.branch);saveState();closePopovers();renderDashboard();}));}
     function openCalendarPopover(anchor,current=state.qDate,onSelect=setQDate){if(activePopoverAnchor===anchor){closePopovers();return;}closePopovers();activePopoverAnchor=anchor;anchor.classList.add("open");const base=current?parseDateLocal(current):new Date();let vy=base.getFullYear(),vm=base.getMonth();const todayStr=dateStrFromOffset(0),pop=document.createElement("div");pop.className="popover cal-popover";document.getElementById("popoverHost").appendChild(pop);function draw(){const fd=new Date(vy,vm,1).getDay(),ld=new Date(vy,vm+1,0).getDate();let cells=DAYS_SHORT.map((d,i)=>`<div class="cal-dow ${i===0||i===6?"red":""}">${d}</div>`).join("");for(let i=0;i<fd;i++)cells+=`<div></div>`;for(let day=1;day<=ld;day++){const ds=`${vy}-${pad(vm+1)}-${pad(day)}`;cells+=`<button type="button" class="cal-day ${current===ds?"selected":""} ${ds===todayStr?"today-mark":""} ${isRedDate(ds)?"red":""}" data-d="${ds}">${day}</button>`;}pop.innerHTML=`<div class="cal-head"><button type="button" class="btn" id="calPrev">◀</button><span>${vy}년 ${vm+1}월</span><button type="button" class="btn" id="calNext">▶</button></div><div class="cal-grid">${cells}</div>`;pop.querySelector("#calPrev").addEventListener("click",(ev)=>{ev.stopPropagation();vm--;if(vm<0){vm=11;vy--;}draw();});pop.querySelector("#calNext").addEventListener("click",(ev)=>{ev.stopPropagation();vm++;if(vm>11){vm=0;vy++;}draw();});pop.querySelectorAll(".cal-day").forEach((b)=>b.addEventListener("click",()=>{closePopovers();onSelect(b.dataset.d);}));placePopoverDocSmart(pop,anchor,300,310);}draw();}
     function setQDate(dStr){state.qDate=dStr;document.getElementById("qDateLabel").textContent=dStr.replace(/-/g,". ");}
-    function openRoomPopover(anchor,current,onSelect){if(activePopoverAnchor===anchor){closePopovers();return;}closePopovers();activePopoverAnchor=anchor;const pop=document.createElement("div");pop.className="popover room-popover";pop.innerHTML=ROOMS.map((rm)=>`<button type="button" class="room-opt ${current===rm?"selected":""}" data-rm="${escapeHtml(rm)}">${rm===""?"(빈칸)":escapeHtml(rm)}</button>`).join("");document.getElementById("popoverHost").appendChild(pop);placePopoverDocSmart(pop,anchor,270,240);pop.querySelectorAll(".room-opt").forEach((b)=>b.addEventListener("click",(ev)=>{ev.stopPropagation();anchor.textContent=b.dataset.rm;onSelect(b.dataset.rm);closePopovers();}));}
+    function openRoomPopover(anchor,current,onSelect){
+      if(activePopoverAnchor===anchor){closePopovers();return;}
+      closePopovers();activePopoverAnchor=anchor;
+      const rooms=ROOMS[state.branch]||[""],opt=(rm)=>`<button type="button" class="room-opt ${current===rm?"selected":""}" data-rm="${escapeHtml(rm)}">${rm===""?"(빈칸)":escapeHtml(rm)}</button>`,custom=current&&!rooms.includes(current)&&!ROOM_REQUESTS.includes(current)?current:"";
+      const pop=document.createElement("div");pop.className="popover room-popover";
+      pop.innerHTML=`${rooms.map(opt).join("")}<div class="room-custom"><input type="text" id="roomCustomInput" maxlength="12" placeholder="직접입력" value="${escapeHtml(custom)}" /><button type="button" class="btn btn-primary" id="roomCustomBtn">적용</button></div><hr class="room-divider" />${ROOM_REQUESTS.map(opt).join("")}`;
+      document.getElementById("popoverHost").appendChild(pop);placePopoverDocSmart(pop,anchor,270,pop.offsetHeight||300);
+      const pick=(rm)=>{anchor.textContent=rm;closePopovers();onSelect(rm);},input=pop.querySelector("#roomCustomInput"),apply=()=>{const v=input.value.trim();if(v)pick(v);else input.focus();};
+      pop.querySelectorAll(".room-opt").forEach((b)=>b.addEventListener("click",(ev)=>{ev.stopPropagation();pick(b.dataset.rm);}));
+      pop.querySelector("#roomCustomBtn").addEventListener("click",(ev)=>{ev.stopPropagation();apply();});
+      input.addEventListener("keydown",(ev)=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();apply();}});
+    }
+    // 지점을 바꿨을 때 그 지점에 없는 좌석이 빠른 입력칸에 남지 않게 함
+    function syncQuickRoom(){if(state.qRoom&&!ROOMS[state.branch].includes(state.qRoom)&&!ROOM_REQUESTS.includes(state.qRoom))state.qRoom=ROOMS[state.branch].includes("홀")?"홀":"";else if(!state.qRoom&&quickRoomBranch!==state.branch&&ROOMS[state.branch].includes("홀"))state.qRoom="홀";quickRoomBranch=state.branch;document.getElementById("qRoomBtn").textContent=state.qRoom;}
+    let quickRoomBranch=null;
     function openDuckPopover(anchor,current,maxVal,onSelect){if(activePopoverAnchor===anchor){closePopovers();return;}closePopovers();activePopoverAnchor=anchor;const pop=document.createElement("div");pop.className="popover duck-popover";let val=roundDuck(current);pop.innerHTML=`<div style="display:flex;justify-content:space-between;"><span>오리 수량</span><span id="duckPopVal">${val}</span></div><div class="duck-step-grid"><button type="button" class="duck-step-btn" data-d="-1">-1</button><button type="button" class="duck-step-btn" data-d="-0.5">-0.5</button><button type="button" class="duck-step-btn" data-d="0.5">+0.5</button><button type="button" class="duck-step-btn" data-d="1">+1</button></div><div style="display:flex;gap:6px;"><button type="button" class="btn" style="flex:1;" id="duckZero">0</button><button type="button" class="btn btn-primary" style="flex:1;" id="duckDone">적용</button></div>`;document.getElementById("popoverHost").appendChild(pop);placePopoverDocSmart(pop,anchor,230,130);const sync=(nv,c)=>{val=Math.min(maxVal,roundDuck(nv));pop.querySelector("#duckPopVal").textContent=val;anchor.textContent=val;onSelect(val,c);};pop.querySelectorAll(".duck-step-btn").forEach((b)=>b.addEventListener("click",()=>sync(val+Number(b.dataset.d),false)));pop.querySelector("#duckZero").addEventListener("click",()=>{sync(0,true);closePopovers();});pop.querySelector("#duckDone").addEventListener("click",()=>{sync(val,true);closePopovers();});}
     function openTimePopover(anchor,current,onSelect,dateMove=null){if(activePopoverAnchor===anchor){closePopovers();return;}closePopovers();activePopoverAnchor=anchor;const[rh,cm]=(current||"18:30").split(":"),hours=Array.from({length:14},(_,i)=>pad(i+9)),ch=hours.includes(rh)?rh:"18",mins=["00","10","15","20","30","40","45","50"],pop=document.createElement("div");pop.className="popover time-popover";pop.innerHTML=`${dateMove?`<button type="button" class="move-date-btn">📅 날짜 변경</button>`:""}<div class="wheel-col" data-col="h">${hours.map((h)=>`<div class="wheel-item ${h===ch?"active":""}" data-v="${h}">${h}시</div>`).join("")}</div><div class="wheel-col" data-col="m">${mins.map((m)=>`<div class="wheel-item ${m===cm?"active":""}" data-v="${m}">${m}분</div>`).join("")}</div>`;document.getElementById("popoverHost").appendChild(pop);placePopoverDocSmart(pop,anchor,220,dateMove?280:236);pop.querySelector(".move-date-btn")?.addEventListener("click",(e)=>{e.stopPropagation();closePopovers();openCalendarPopover(anchor,dateMove.date,dateMove.onSelect);});let sh=ch;pop.querySelectorAll('[data-col="h"] .wheel-item').forEach((it)=>it.addEventListener("click",()=>{pop.querySelectorAll('[data-col="h"] .wheel-item').forEach((x)=>x.classList.remove("active"));it.classList.add("active");sh=it.dataset.v;}));pop.querySelectorAll('[data-col="m"] .wheel-item').forEach((it)=>it.addEventListener("click",()=>{const nt=`${sh}:${it.dataset.v}`;anchor.textContent=nt;onSelect(nt);closePopovers();}));}
     function openColorPopover(anchor,rec){if(activePopoverAnchor===anchor){closePopovers();return;}closePopovers();activePopoverAnchor=anchor;const pop=document.createElement("div");pop.className="popover color-popover";pop.innerHTML=`<div>행 좌측 인디케이터</div><div class="swatch-row">${SWATCHES.map((s)=>`<button class="swatch" style="background:${s.bar||"#ffffff"}" data-bar="${s.bar}" data-tint="${s.tint}"></button>`).join("")}</div>`;document.getElementById("popoverHost").appendChild(pop);placePopoverDocSmart(pop,anchor,220,110);pop.querySelectorAll(".swatch").forEach((sw)=>sw.addEventListener("click",()=>{rec.indicator=sw.dataset.bar?{bar:sw.dataset.bar,tint:sw.dataset.tint}:"";rec.updatedBy=state.currentUser;rec.updatedAt=new Date().toISOString();recordHistory("예약","수정",`${rec.name} 행 색상 변경`,rec.branch);saveState();closePopovers();renderDashboard();toast("색상 변경됨");}));}
@@ -1233,6 +1270,7 @@ if (sb) {
       document.getElementById("branchTabs").classList.toggle("expanded",state.branchMenuOpen);
       document.getElementById("branchMenuToggle").classList.toggle("open",state.branchMenuOpen);
       syncNaverFillBtn();
+      if(quickRoomBranch!==state.branch)syncQuickRoom();
       const visibleCols=renderSheetHeaders(getActiveCols()),colSpan=Math.max(1,visibleCols.length),table=document.getElementById("sheetTable");table.querySelectorAll("tbody.day-group").forEach((tb)=>tb.remove());
       const q=viewer?"":state.search.trim().toLowerCase(),vMap=visitCounts(),todayStr=dateStrFromOffset(0);
       for(let i=0;i<state.daysCount;i++){
@@ -1594,6 +1632,8 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
           sb.from("branch_notices").select("*").order("updated_at", { ascending: false })
         ]);
 
+        if (activeSyncs || version !== syncVersion || isUserEditing()) return false;
+        if (![resQ, custQ, credQ, noteQ, noticeQ].some((x) => x.error)) await removeSampleData(resQ.data, custQ.data, credQ.data, noticeQ.data, noteQ.data);
         if (activeSyncs || version !== syncVersion || isUserEditing()) return false;
 
         if (!resQ.error && resQ.data) {
