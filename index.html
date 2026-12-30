@@ -442,7 +442,6 @@
         <button type="button" id="loginCancelBtn" class="login-close-btn hidden">닫기 (현 계정 유지)</button>
         <button type="button" id="loginLockBtn" class="login-lock-btn">잠금</button>
       </div>
-      <div class="login-hint">관리자: <strong>123401</strong> · 스태프: <strong>222201</strong> · 보기용: <strong>444401</strong></div>
     </form>
   </div>
 
@@ -542,7 +541,7 @@
 
   <main id="view-dashboard" class="main"><button type="button" id="prevRangeBtn" class="range-btn">▲ 이전 7일 보기</button><div class="sheet-scroll" id="sheetScrollWrap"><table class="sheet" id="sheetTable"></table></div><button type="button" id="nextRangeBtn" class="range-btn">▼ 다음 7일 보기</button></main>
   <section id="view-crm" class="main hidden"><div class="panel"><div class="crm-head"><div class="crm-title-group"><h3 style="margin:0;">고객DB (전 지점 공용)</h3><button type="button" class="btn-delete-luxury admin-only hidden" id="crmDeleteSelectedBtn">선택 삭제</button></div><div class="crm-filter-bar"><div class="crm-filter-group"><label for="crmAffFilter">태그</label><select id="crmAffFilter"><option value="전체">전체 태그</option></select></div><span class="crm-filter-sep"></span><div class="crm-filter-group"><label>방문</label><input type="number" min="0" id="crmVisitMin" class="crm-range-input" value="0" /><span>~</span><input type="number" min="0" id="crmVisitMax" class="crm-range-input" placeholder="최대" /><label class="crm-unlimited-lbl"><input type="checkbox" id="crmVisitUnlimited" checked />제한없음</label></div><span class="crm-filter-sep"></span><div class="crm-filter-group"><label>충전금</label><input type="text" id="crmCreditMin" class="crm-range-input money" value="0" /><span>~</span><input type="text" id="crmCreditMax" class="crm-range-input money" placeholder="최대" /><label class="crm-unlimited-lbl"><input type="checkbox" id="crmCreditUnlimited" checked />제한없음</label></div><span class="crm-filter-sep"></span><button type="button" class="btn" id="crmAffResetBtn">초기화</button></div></div><div class="crm-add-bar"><input type="text" id="crmNewName" style="width:120px;" placeholder="고객명 *" /><input type="text" id="crmNewPhone" style="width:150px;" placeholder="연락처 *" /><input type="text" id="crmNewAff" style="width:145px;" placeholder="태그 (회사·단체·별명)" /><input type="text" id="crmNewNote" style="flex:1;min-width:160px;" placeholder="고객 메모" /><button type="button" class="btn btn-primary" id="crmAddBtn">고객 등록</button></div><div class="summary-detail-title" style="margin-top:0;">태그별 잔여 충전금 요약</div><div class="aff-summary-grid" id="affSummaryGrid"></div><div class="sheet-scroll" style="border:1px solid var(--line);border-radius:12px;background:#fff;"><table class="sheet crm-table"><colgroup><col class="crm-chk" /><col class="crm-name" /><col class="crm-affiliation" /><col class="crm-phone" /><col class="crm-visits" /><col class="crm-credit" /><col class="crm-note" /><col class="crm-recent" /><col class="crm-msg" /></colgroup><thead><tr><th class="center"><input type="checkbox" id="crmSelectAll" /></th><th>고객명</th><th>태그</th><th>연락처</th><th>방문 횟수</th><th>잔여 충전금</th><th>고객 메모</th><th>최근 메모</th><th>메시지</th></tr></thead><tbody id="crmBody"></tbody></table></div></div></section>
-  <section id="view-summary" class="main hidden"><div class="panel"><div class="summary-head"><h3 style="margin:0;">통계 (<span id="summaryBranch">인천 본관</span> · <span id="summaryRangeText"></span>)</h3><div class="period-tabs" id="periodTabs"><button type="button" class="period-tab active" data-period="daily">일자별</button><button type="button" class="period-tab" data-period="weekly">주간</button><button type="button" class="period-tab" data-period="monthly">월간</button><button type="button" class="period-tab" data-period="custom">기간별</button><button type="button" class="btn btn-export" id="exportSummaryCsvBtn">CSV 다운로드</button><button type="button" class="btn btn-backup admin-only" id="exportJsonBtn">JSON 백업</button><button type="button" class="btn btn-backup admin-only" id="importJsonBtn">JSON 복원</button><input type="file" id="importJsonFile" accept="application/json,.json" class="hidden" /><button type="button" class="btn btn-danger-outline admin-only" id="resetSavedBtn">샘플 초기화</button></div></div><div class="summary-picker-bar"><span id="pickerDailyWrap"><label for="sumDateInput">기준 일자</label><input type="date" id="sumDateInput" /></span><span id="pickerWeeklyWrap" class="hidden"><label for="sumWeekInput">기준 주</label><input type="week" id="sumWeekInput" /></span><span id="pickerMonthlyWrap" class="hidden"><label for="sumMonthInput">기준 월</label><input type="month" id="sumMonthInput" /></span><span id="pickerCustomWrap" class="hidden"><label for="sumStartInput">시작일</label><input type="date" id="sumStartInput" /><label for="sumEndInput" style="margin-left:6px;">종료일</label><input type="date" id="sumEndInput" /></span><button type="button" class="btn" id="sumTodayResetBtn">오늘 기준</button></div><div class="stats-grid" id="statsGrid"></div><div class="channel-grid" id="channelStats"></div><div class="summary-detail-title">날짜별 상세 집계표</div><div class="summary-detail-wrap"><table class="summary-table"><thead><tr><th style="width:185px;">일자</th><th style="width:64px;">네이버</th><th style="width:74px;">캐치테이블</th><th style="width:60px;">전화</th><th style="width:70px;">수기입력</th><th style="width:70px;">총 건수</th><th style="width:76px;">총 인원</th><th style="width:60px;">완료</th><th style="width:60px;">취소</th><th style="width:60px;">노쇼</th><th style="width:64px;">오리</th><th style="width:112px;">총 예약금</th><th style="width:112px;">충전금</th><th style="width:112px;">사용금</th></tr></thead><tbody id="summaryDetailBody"></tbody></table></div></div></section>
+  <section id="view-summary" class="main hidden"><div class="panel"><div class="summary-head"><h3 style="margin:0;">통계 (<span id="summaryBranch">인천 본관</span> · <span id="summaryRangeText"></span>)</h3><div class="period-tabs" id="periodTabs"><button type="button" class="period-tab active" data-period="daily">일자별</button><button type="button" class="period-tab" data-period="weekly">주간</button><button type="button" class="period-tab" data-period="monthly">월간</button><button type="button" class="period-tab" data-period="custom">기간별</button><button type="button" class="btn btn-export" id="exportSummaryCsvBtn">CSV 다운로드</button><button type="button" class="btn btn-backup admin-only" id="exportJsonBtn">JSON 백업</button><button type="button" class="btn btn-backup admin-only" id="importJsonBtn">JSON 복원</button><input type="file" id="importJsonFile" accept="application/json,.json" class="hidden" /><button type="button" class="btn btn-danger-outline admin-only" id="resetSavedBtn">화면 정보 다시 불러오기</button></div></div><div class="summary-picker-bar"><span id="pickerDailyWrap"><label for="sumDateInput">기준 일자</label><input type="date" id="sumDateInput" /></span><span id="pickerWeeklyWrap" class="hidden"><label for="sumWeekInput">기준 주</label><input type="week" id="sumWeekInput" /></span><span id="pickerMonthlyWrap" class="hidden"><label for="sumMonthInput">기준 월</label><input type="month" id="sumMonthInput" /></span><span id="pickerCustomWrap" class="hidden"><label for="sumStartInput">시작일</label><input type="date" id="sumStartInput" /><label for="sumEndInput" style="margin-left:6px;">종료일</label><input type="date" id="sumEndInput" /></span><button type="button" class="btn" id="sumTodayResetBtn">오늘 기준</button></div><div class="stats-grid" id="statsGrid"></div><div class="channel-grid" id="channelStats"></div><div class="summary-detail-title">날짜별 상세 집계표</div><div class="summary-detail-wrap"><table class="summary-table"><thead><tr><th style="width:185px;">일자</th><th style="width:64px;">네이버</th><th style="width:74px;">캐치테이블</th><th style="width:60px;">전화</th><th style="width:70px;">수기입력</th><th style="width:70px;">총 건수</th><th style="width:76px;">총 인원</th><th style="width:60px;">완료</th><th style="width:60px;">취소</th><th style="width:60px;">노쇼</th><th style="width:64px;">오리</th><th style="width:112px;">총 예약금</th><th style="width:112px;">충전금</th><th style="width:112px;">사용금</th></tr></thead><tbody id="summaryDetailBody"></tbody></table></div></div></section>
   <section id="view-credits" class="main hidden"><div class="panel"><div class="crm-head"><h3 style="margin:0;">충전금 현황 (시간순 이력)</h3><div class="crm-filter-bar"><div class="crm-filter-group"><select id="creditSortOrder"><option value="desc">최신순 (내림차순)</option><option value="asc">과거순 (오름차순)</option></select><select id="creditTypeFilter"><option value="all">전체 구분</option><option value="charge">충전 (+)</option><option value="use">사용 (-)</option></select></div><span class="crm-filter-sep"></span><button type="button" class="btn btn-export" id="exportCreditCsvBtn">CSV 다운로드</button></div></div><div class="sheet-scroll" style="border:1px solid var(--line);border-radius:12px;background:#fff;"><table class="credit-log-table"><thead><tr><th>일자</th><th>구분</th><th>금액</th><th>고객명</th><th>연락처</th><th>지점</th><th>메모</th><th>관리</th></tr></thead><tbody id="creditLedgerBody"></tbody></table></div></div></section>
   <section id="view-history" class="main hidden"><div class="panel history-panel"><div class="crm-head"><h3 style="margin:0;font-size:12pt;font-weight:700;">전체 변경 이력 (History · 관리자 전용)</h3><button type="button" class="btn btn-export" id="exportHistoryCsvBtn">CSV 다운로드</button></div><div class="history-filter-bar"><input type="text" id="historySearch" style="width:220px;" placeholder="계정·대상·내용·지점 검색" /><select id="historyActionFilter"><option value="all">전체 작업</option><option value="생성">생성</option><option value="수정">수정</option><option value="삭제">삭제</option><option value="복구">복구</option><option value="취소">취소</option></select><select id="historyTargetFilter"><option value="all">전체 대상</option><option value="예약">예약</option><option value="충전금">충전금</option><option value="고객DB">고객DB</option><option value="오리입고">오리입고</option><option value="지점메모">지점메모</option><option value="지점알림">지점알림</option><option value="계정">계정</option></select><select id="historySortOrder"><option value="desc">최신순</option><option value="asc">과거순</option></select><span id="historyCountText" style="color:var(--muted);margin-left:auto;"></span></div><div class="sheet-scroll" style="border:1px solid var(--line);border-radius:10px;background:#fff;"><table class="history-table"><thead><tr><th style="width:142px;">일시</th><th style="width:92px;">계정</th><th style="width:76px;">지점</th><th style="width:66px;">대상</th><th style="width:58px;">작업</th><th>변경 내용</th></tr></thead><tbody id="historyBody"></tbody></table></div></div></section>
   <div id="popoverHost"></div><div id="toast" class="toast"></div>
@@ -591,7 +590,7 @@
       if(!sb)return false;
       try{
         const {data,error}=await sb.from("app_users").select("id,name,role,pin").order("id",{ascending:true});
-        if(error){console.error("app_users 조회 오류:",error.message);return false;}
+        if(error){console.error("app_users 조회 오류:",error.message);dropDefaultUsers();return false;}
         if(Array.isArray(data)&&data.length){
           users=data.filter((u)=>u&&u.id&&u.name&&/^\d{6}$/.test(String(u.pin||"")));
           try{localStorage.setItem(USERS_STORAGE_KEY,JSON.stringify(users));}catch(e){}
@@ -600,8 +599,11 @@
         // DB가 비어 있으면 현재 로컬/기본 계정 목록을 최초 업로드
         if(users.length)await syncUsersToSupabase();
         return true;
-      }catch(e){console.error(e);return false;}
+      }catch(e){console.error(e);dropDefaultUsers();return false;}
     }
+    // 직원 목록을 못 불러왔을 때 누구나 아는 기본 PIN으로 접속되지 않게 함
+    function dropDefaultUsers(){if(users.length&&users.every((u)=>isDefaultPin(u.pin)))users=[];if(!users.length)toast("직원 계정을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.",true);}
+    function isDefaultPin(pin){return DEFAULT_USERS.some((d)=>d.pin===String(pin));}
     function getPinLockState(){try{const d=JSON.parse(localStorage.getItem(PIN_LOCK_KEY)||"null");if(d&&typeof d==="object")return{fails:Number(d.fails||0),until:Number(d.until||0)};}catch(e){}return{fails:0,until:0};}
     function setPinLockState(obj){try{localStorage.setItem(PIN_LOCK_KEY,JSON.stringify(obj));}catch(e){}}
     function resetPinLockState(){setPinLockState({fails:0,until:0});if(pinLockTimer){clearInterval(pinLockTimer);pinLockTimer=null;}const el=document.getElementById("loginPin");if(el)el.disabled=false;}
@@ -682,6 +684,9 @@
       return reservationSaveQueue;
     }
 
+    let sharedBase=null;
+    function sharedSnapshot(){return{stock:Object.fromEntries(BRANCHES.map((b)=>[b,roundDuck(state.duckStock[b]??20)])),notes:Object.fromEntries(BRANCHES.map((b)=>[b,state.branchNotes[b]||""]))};}
+
     // 저장이 진행 중일 때 자동 갱신이 옛 값을 불러와 덮지 않도록 표시
     let activeSyncs=0,syncVersion=0;
     async function syncSupabaseSnapshot(){
@@ -693,8 +698,12 @@
         Object.entries(state.manualCustomers||{}).forEach(([k,m])=>custMap.set(k,{customer_key:k,name:m.name,phone:m.phone,tag:state.customerAffiliations[k]||"",memo:state.customerNotes[k]||""}));
         Object.entries(state.customerCredits||{}).forEach(([k,ce])=>{if(!custMap.has(k))custMap.set(k,{customer_key:k,name:ce?.logs?.[0]?.name||k.slice(2),phone:ce?.logs?.[0]?.phone||k.slice(2),tag:state.customerAffiliations[k]||"",memo:state.customerNotes[k]||""});});
         if(custMap.size)await sb.from("customers").upsert([...custMap.values()],{onConflict:"customer_key",ignoreDuplicates:false});
-        await sb.from("duck_stocks").upsert(BRANCHES.map((b)=>({branch:b,stock:roundDuck(state.duckStock[b]??20)})));
-        await sb.from("branch_notes").upsert(BRANCHES.map((b)=>({branch:b,content:state.branchNotes[b]||"",updated_by:state.currentUser||"관리자"})));
+        // 서버에서 불러온 값과 달라진 지점만 저장 (빈 화면이나 옛 화면이 다른 PC의 입력을 덮지 않게 함)
+        if(sharedBase){
+          const now=sharedSnapshot(),stock=BRANCHES.filter((b)=>now.stock[b]!==sharedBase.stock[b]),notes=BRANCHES.filter((b)=>now.notes[b]!==sharedBase.notes[b]);
+          if(stock.length&&!(await sb.from("duck_stocks").upsert(stock.map((b)=>({branch:b,stock:now.stock[b]})))).error)stock.forEach((b)=>{sharedBase.stock[b]=now.stock[b];});
+          if(notes.length&&!(await sb.from("branch_notes").upsert(notes.map((b)=>({branch:b,content:now.notes[b],updated_by:state.currentUser||"관리자"})))).error)notes.forEach((b)=>{sharedBase.notes[b]=now.notes[b];});
+        }
         const notices=[];
         BRANCHES.forEach((b)=>(state.branchNotices[b]||[]).forEach((n)=>notices.push({id:n.id,branch:b,text:String(n.text||"").slice(0,30),created_by:state.currentUser||"관리자",updated_by:state.currentUser||"관리자"})));
         if(notices.length)await sb.from("branch_notices").upsert(notices);
@@ -835,24 +844,43 @@ document.getElementById("simCallSep")?.classList.toggle("hidden", !canSim);
   state.auditLogs = [];
 }
     function applySavedPayload(saved){if(!saved||!Array.isArray(saved.reservations))return false;state.reservations=saved.reservations.map((r)=>({...r,attendanceStatus:r.attendanceStatus||(r.visited?"visited":"confirmed"),paymentStatus:r.paymentStatus||(r.paid?"paid":"unpaid"),externalSource:r.externalSource||"manual",externalId:r.externalId||r.id,createdBy:r.createdBy||"매니저A",updatedBy:r.updatedBy||"매니저A",updatedAt:r.updatedAt||new Date().toISOString(),deletedAt:r.deletedAt||null,customFields:r.customFields||{}}));state.customerAffiliations=saved.customerAffiliations||{};state.customerNotes=saved.customerNotes||{};state.customerCredits=saved.customerCredits||{};Object.entries(state.customerCredits).forEach(([k,entry])=>{entry.logs=(entry.logs||[]).map((l,i)=>({...l,id:l.id||`${k}_${i}`,cancelled:Boolean(l.cancelled),editedFields:l.editedFields||{}}));recalculateCreditBalance(k);});state.manualCustomers=saved.manualCustomers||{};state.userColumnConfigs=(saved.colSchemaVersion===COL_SCHEMA_VERSION&&saved.userColumnConfigs)||state.userColumnConfigs;state.duckStock={...state.duckStock,...(saved.duckStock||{})};state.branchNotes={...state.branchNotes,...(saved.branchNotes||{})};state.branchNotices={...state.branchNotices,...(saved.branchNotices||{})};state.noticeReadMap=saved.noticeReadMap||{};state.auditLogs=Array.isArray(saved.auditLogs)?saved.auditLogs:[];if(saved.branch&&state.duckStock[saved.branch]!==undefined)state.branch=saved.branch;if(typeof saved.hidePast==="boolean")state.hidePast=saved.hidePast;return true;}
-        async function loadState(){
+    // Supabase는 한 번에 1,000건까지만 주므로 나눠서 끝까지 불러옴
+    async function fetchAll(table,key,sort=(q)=>q){
+      const rows=new Map();
+      for(let from=0;;){
+        const {data,error,count}=await sort(sb.from(table).select("*",{count:"exact"})).order(key).range(from,from+999);
+        if(error){if(error.code==="PGRST103")break;return{data:null,error};}
+        data.forEach((r)=>rows.set(r[key],r));from+=data.length;
+        if(!data.length||from>=(count??Infinity))break;
+      }
+      return{data:[...rows.values()],error:null};
+    }
+    // 다른 PC에서 삭제한 고객이 이 화면의 저장으로 되살아나지 않게 함
+    function forgetDeletedCustomers(rows){
+      const KEY="reservation_crm_server_customers_v1",now=new Set(rows.map((c)=>c.customer_key));let prev=[];
+      try{prev=JSON.parse(localStorage.getItem(KEY)||"[]");localStorage.setItem(KEY,JSON.stringify([...now]));}catch(e){}
+      prev.filter((k)=>!now.has(k)).forEach((k)=>[state.manualCustomers,state.customerAffiliations,state.customerNotes,state.customerCredits].forEach((o)=>delete o[k]));
+    }
+    async function loadState(){
       try{const raw=localStorage.getItem(STORAGE_KEY);if(raw&&applySavedPayload(JSON.parse(raw)))markReservationsSynced();}catch(e){}
       if(sb){
         const [resQ,custQ,credQ,duckQ,noteQ,noticeQ,histQ]=await Promise.all([
-          sb.from("reservations").select("*"),sb.from("customers").select("*"),sb.from("credit_logs").select("*").order("at",{ascending:false}),
+          fetchAll("reservations","id"),fetchAll("customers","customer_key"),fetchAll("credit_logs","id",(q)=>q.order("at",{ascending:false})),
           sb.from("duck_stocks").select("*"),sb.from("branch_notes").select("*"),sb.from("branch_notices").select("*").order("updated_at",{ascending:false}),
           sb.from("audit_logs").select("*").order("at",{ascending:false}).limit(500)
         ]);
         const err=[resQ,custQ,credQ,duckQ,noteQ,noticeQ,histQ].find((x)=>x.error)?.error;
-        if(err){toast("Supabase 읽기 오류: "+err.message,true);if(!state.reservations.length){seedData();saveState();}return;}
+        if(err){toast("Supabase 읽기 오류: "+err.message,true);return;}
         if(resQ.data){
           state.reservations=resQ.data.map((r)=>({id:r.id,branch:r.branch,date:r.date,time:r.time,pax:r.pax,kids:r.kids,room:r.room,duck:Number(r.duck||0),name:r.name,phone:r.phone,menu:r.menu,memo:r.memo,deposit:Number(r.deposit||0),paymentStatus:r.payment_status,channel:r.channel,externalSource:r.external_source,externalId:r.external_id,etc:r.etc,indicator:r.indicator,attendanceStatus:r.attendance_status,customFields:r.custom_fields||{},createdBy:r.created_by,updatedBy:r.updated_by,updatedAt:r.updated_at,deletedAt:r.deleted_at}));
           markReservationsSynced();
         }
+        forgetDeletedCustomers(custQ.data);
         (custQ.data||[]).forEach((c)=>{state.manualCustomers[c.customer_key]={name:c.name,phone:c.phone};if(c.tag)state.customerAffiliations[c.customer_key]=c.tag;if(c.memo)state.customerNotes[c.customer_key]=c.memo;state.customerCredits[c.customer_key]=state.customerCredits[c.customer_key]||{balance:Number(c.credit_balance||0),logs:[]};});
         (credQ.data||[]).forEach((l)=>{const ce=getCreditEntry(l.customer_key);if(!ce.logs.some((x)=>x.id===l.id))ce.logs.push({id:l.id,type:l.type,amount:Number(l.amount||0),branch:l.branch,memo:l.memo||"",at:l.at,cancelled:Boolean(l.cancelled),editedFields:l.edited_fields||{}});recalculateCreditBalance(l.customer_key);});
         (duckQ.data||[]).forEach((d)=>{state.duckStock[d.branch]=Number(d.stock??20);});
         (noteQ.data||[]).forEach((n)=>{state.branchNotes[n.branch]=n.content||"";});
+        sharedBase=sharedSnapshot();
         if(noticeQ.data){state.branchNotices={"인천 본관":[],"인천 신관":[],"서울 연희점":[]};noticeQ.data.forEach((n)=>{(state.branchNotices[n.branch]=state.branchNotices[n.branch]||[]).push({id:n.id,text:n.text,createdAt:formatDateOnly(n.created_at),updatedAt:formatDateOnly(n.updated_at)});});}
         if(histQ.data&&histQ.data.length){state.auditLogs=histQ.data.map((h)=>({id:h.id,at:String(h.at||"").replace("T"," ").slice(0,19),actor:h.actor,role:h.role,branch:h.branch,target:h.target,action:h.action,detail:h.detail}));}
         try{localStorage.setItem(STORAGE_KEY,JSON.stringify(buildStoragePayload()));}catch(e){}
@@ -862,10 +890,11 @@ document.getElementById("simCallSep")?.classList.toggle("hidden", !canSim);
     async function refreshCreditsAndCustomers(){
       if(!sb)return;
       const [custQ,credQ]=await Promise.all([
-        sb.from("customers").select("*"),
-        sb.from("credit_logs").select("*").order("at",{ascending:false})
+        fetchAll("customers","customer_key"),
+        fetchAll("credit_logs","id",(q)=>q.order("at",{ascending:false}))
       ]);
       if(custQ.error||credQ.error)return;
+      forgetDeletedCustomers(custQ.data);
       const nextCredits={};
       (custQ.data||[]).forEach((c)=>{
         state.manualCustomers[c.customer_key]={name:c.name,phone:c.phone};
@@ -1320,7 +1349,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     function checkPhoneCandidates(ps){const d=normalizePhoneDigits(ps);if(confirmedMatchRec&&normalizePhoneDigits(confirmedMatchRec.phone)!==d)clearConfirmedCustomer();if(d.length<4){candidates=[];qMatchBox.classList.add("hidden");return;}const hit=findMatchingCandidates(ps).find((c)=>normalizePhoneDigits(c.phone)===d&&d.length>=9);if(hit){applyConfirmedCustomer(hit);return;}candidates=findMatchingCandidates(ps);candidateIdx=0;syncCandidateBox();}
 
     const loginPinEl=document.getElementById("loginPin");
-    loginPinEl.addEventListener("input",(e)=>{const cleaned=e.target.value.replace(/[^\d]/g,"").slice(0,6);e.target.value=cleaned;if(cleaned.length<6||updatePinLockUI())return;const found=users.find((u)=>u.pin===cleaned);if(!found){const st=getPinLockState(),nf=st.fails+1;if(nf>=PIN_MAX_FAILS){setPinLockState({fails:nf,until:Date.now()+PIN_LOCK_MS});updatePinLockUI();}else{setPinLockState({fails:nf,until:0});document.getElementById("loginErr").textContent=`PIN 불일치 (${nf}/${PIN_MAX_FAILS})`;e.target.value="";e.target.focus();}return;}resetPinLockState();applySession(found);toast(`${found.name}(${roleLabel(found.role)}) 접속됨`);});
+    loginPinEl.addEventListener("input",(e)=>{const cleaned=e.target.value.replace(/[^\d]/g,"").slice(0,6);e.target.value=cleaned;if(cleaned.length<6||updatePinLockUI())return;const found=users.find((u)=>u.pin===cleaned);if(!found){const st=getPinLockState(),nf=st.fails+1;if(nf>=PIN_MAX_FAILS){setPinLockState({fails:nf,until:Date.now()+PIN_LOCK_MS});updatePinLockUI();}else{setPinLockState({fails:nf,until:0});document.getElementById("loginErr").textContent=`PIN 불일치 (${nf}/${PIN_MAX_FAILS})`;e.target.value="";e.target.focus();}return;}resetPinLockState();applySession(found);if(isDefaultPin(found.pin))toast("처음 설정된 PIN을 쓰고 있습니다. 새 PIN으로 바꿔주세요.",true);else toast(`${found.name}(${roleLabel(found.role)}) 접속됨`);});
     document.getElementById("loginCancelBtn").addEventListener("click",()=>document.getElementById("loginBackdrop").classList.add("hidden"));
     document.getElementById("loginLockBtn").addEventListener("click",lockSession);
     document.getElementById("topLockBtn").addEventListener("click",lockSession);
@@ -1452,7 +1481,26 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
   toast("고객DB에 등록되었습니다.");
 });
     document.getElementById("crmSelectAll").addEventListener("change",(e)=>{if(!isAdmin()){e.target.checked=false;toast("관리자 권한이 필요합니다.",true);return;}const keys=[...document.querySelectorAll(".crm-row-chk")].map((cb)=>cb.dataset.ck);const s=new Set(state.crmSelectedKeys||[]);keys.forEach((k)=>{if(e.target.checked)s.add(k);else s.delete(k);});state.crmSelectedKeys=[...s];document.querySelectorAll(".crm-row-chk").forEach((cb)=>{cb.checked=e.target.checked;});syncCrmDeleteBtn();});
-    document.getElementById("crmDeleteSelectedBtn").addEventListener("click",async()=>{if(!isAdmin()){toast("고객DB 삭제는 관리자만 가능합니다.",true);return;}const keys=state.crmSelectedKeys||[];if(!keys.length)return;if(!confirm(`선택한 고객 ${keys.length}명의 DB 및 관련 예약/충전금 정보를 삭제할까요?`))return;const keySet=new Set(keys);state.reservations=state.reservations.filter((r)=>!keySet.has(customerKey(r)));if(sb){await sb.from("customers").delete().in("customer_key",keys);await sb.from("reservations").delete().in("id",state.reservations.filter((r)=>keySet.has(customerKey(r))).map((r)=>r.id));}keys.forEach((k)=>{delete state.customerAffiliations[k];delete state.customerNotes[k];delete state.customerCredits[k];delete state.manualCustomers[k];});await recordHistory("고객DB","삭제",`고객 ${keys.length}명 삭제`);state.crmSelectedKeys=[];saveState();renderCRM();renderDashboard();toast("선택한 고객DB가 삭제되었습니다.");});
+    document.getElementById("crmDeleteSelectedBtn").addEventListener("click",async()=>{
+      if(!isAdmin()){toast("고객DB 삭제는 관리자만 가능합니다.",true);return;}
+      const keys=[...(state.crmSelectedKeys||[])];if(!keys.length)return;
+      const keySet=new Set(keys),targets=state.reservations.filter((r)=>keySet.has(customerKey(r))),today=dateStrFromOffset(0);
+      const upcoming=targets.filter((r)=>!r.deletedAt&&r.date>=today&&r.attendanceStatus!=="cancelled").length,credit=keys.reduce((n,k)=>n+Number(state.customerCredits[k]?.balance||0),0);
+      if(!confirm([`고객 ${keys.length}명과 관련 정보를 완전히 삭제할까요? 되돌릴 수 없습니다.`,`· 예약 ${targets.length}건${upcoming?` (앞으로 올 예약 ${upcoming}건 포함!)`:""}`,`· 남은 충전금 ${fmtMoney(credit)}원`].join("\n")))return;
+      if(sb){
+        // 서버에서 모두 지운 뒤에만 화면에서 지움
+        activeSyncs++;syncVersion++;
+        try{
+          await reservationSaveQueue;
+          const ids=targets.map((r)=>r.id);
+          for(const[table,col,list]of[["reservations","id",ids],["credit_logs","customer_key",keys],["customers","customer_key",keys]])
+            for(let i=0;i<list.length;i+=100){const{error}=await sb.from(table).delete().in(col,list.slice(i,i+100));if(error)throw error;}
+        }catch(e){toast("삭제하지 못했습니다: "+e.message,true);return;}finally{activeSyncs--;queueRefresh(0);}
+      }
+      const gone=new Set(targets.map((r)=>r.id));state.reservations=state.reservations.filter((r)=>!gone.has(r.id));
+      keys.forEach((k)=>{delete state.customerAffiliations[k];delete state.customerNotes[k];delete state.customerCredits[k];delete state.manualCustomers[k];});
+      recordHistory("고객DB","삭제",`고객 ${keys.length}명, 예약 ${targets.length}건 삭제`);state.crmSelectedKeys=[];saveState();renderCRM();renderDashboard();toast("선택한 고객DB가 삭제되었습니다.");
+    });
 
     document.getElementById("creditSortOrder").addEventListener("change",(e)=>{state.creditSortOrder=e.target.value;renderCreditsPage();});
     document.getElementById("creditTypeFilter").addEventListener("change",(e)=>{state.creditTypeFilter=e.target.value;renderCreditsPage();});
@@ -1462,7 +1510,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     document.getElementById("historyTargetFilter").addEventListener("change",(e)=>{state.historyTargetFilter=e.target.value;renderHistory();});
     document.getElementById("historySortOrder").addEventListener("change",(e)=>{state.historySortOrder=e.target.value;renderHistory();});
     document.getElementById("exportHistoryCsvBtn").addEventListener("click",exportHistoryCsv);
-    document.getElementById("resetSavedBtn").addEventListener("click",()=>{if(isAdmin()&&confirm("샘플로 초기화할까요?")){localStorage.removeItem(STORAGE_KEY);seedData();saveState();renderSummary();}});
+    document.getElementById("resetSavedBtn").addEventListener("click",()=>{if(sb){if(isAdmin()&&confirm("이 PC에 저장된 화면 정보를 지우고 서버에서 다시 불러올까요?")){localStorage.removeItem(STORAGE_KEY);location.reload();}return;}if(isAdmin()&&confirm("샘플로 초기화할까요?")){localStorage.removeItem(STORAGE_KEY);seedData();saveState();renderSummary();}});
     document.getElementById("simCallBtn").addEventListener("click",()=>{setInputMode("phone");document.getElementById("quickBar").classList.add("ringing");setQDate(dateStrFromOffset(1));qPhoneEl.value="010-5512-9081";checkPhoneCandidates(qPhoneEl.value);qMemoEl.value="[AI요약] 내일 19시 4명 룸 요청";autoResize(qMemoEl,32);toast("수신 시뮬레이션 완료");});
     document.getElementById("qAddBtn").addEventListener("click",async()=>{if(isViewer())return;const pr=qPhoneEl.value.trim(),ch=state.inputMode==="phone"?"전화":"직접기입",chk=validateKoreanPhone(pr,ch);if(!chk.ok){toast(chk.reason,true);return;}const ad=Math.max(0,Number(document.getElementById("qAdults").value||0)),kd=Math.max(0,Number(document.getElementById("qKids").value||0)),nid="r_"+Date.now(),rName=qNameEl.value.trim()||"미입력",rDate=state.qDate||dateStrFromOffset(0);state.reservations.push({id:nid,branch:state.branch,date:rDate,time:state.qTime,pax:ad+kd,kids:kd,room:state.qRoom,duck:roundDuck(state.qDuck),name:rName,phone:formatPhoneHyphen(pr)||"-",menu:document.getElementById("qMenu").value.trim(),memo:qMemoEl.value.trim(),deposit:parseMoney(qDepEl.value),paymentStatus:"unpaid",channel:ch,externalSource:state.inputMode==="phone"?"phone":"manual",externalId:nid,createdBy:state.currentUser||"미지정",updatedBy:state.currentUser||"미지정",updatedAt:new Date().toISOString(),deletedAt:null,customFields:{},etc:"",indicator:"",attendanceStatus:"confirmed"});recordHistory("예약","생성",`${rName} (${rDate} ${state.qTime}, ${ad+kd}명, ${ch})`);saveState();renderDashboard();toast("예약 등록됨");});
 
@@ -1538,9 +1586,9 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         await saveChangedReservations(); // 앞서 저장에 실패한 내용이 있으면 먼저 재시도
         const version = syncVersion, signature = await readServerSignature();
         const [resQ, custQ, credQ, duckQ, noteQ, noticeQ] = await Promise.all([
-          sb.from("reservations").select("*"),
-          sb.from("customers").select("*"),
-          sb.from("credit_logs").select("*").order("at", { ascending: false }),
+          fetchAll("reservations","id"),
+          fetchAll("customers","customer_key"),
+          fetchAll("credit_logs","id",(q)=>q.order("at",{ascending:false})),
           sb.from("duck_stocks").select("*"),
           sb.from("branch_notes").select("*"),
           sb.from("branch_notices").select("*").order("updated_at", { ascending: false })
@@ -1565,6 +1613,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         }
 
         if (!custQ.error && !credQ.error) {
+          forgetDeletedCustomers(custQ.data);
           const nextCredits = {};
           (custQ.data || []).forEach((c) => {
             state.manualCustomers[c.customer_key] = { name: c.name, phone: c.phone };
@@ -1593,6 +1642,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         if (!noteQ.error && noteQ.data) {
           noteQ.data.forEach((n) => { state.branchNotes[n.branch] = n.content || ""; });
         }
+        if (!duckQ.error && !noteQ.error) sharedBase = sharedSnapshot();
         if (!noticeQ.error && noticeQ.data) {
           state.branchNotices = { "인천 본관": [], "인천 신관": [], "서울 연희점": [] };
           noticeQ.data.forEach((n) => {
