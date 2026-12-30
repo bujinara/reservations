@@ -659,6 +659,12 @@
       };
     }
     function markReservationsSynced(){syncedReservations.clear();state.reservations.forEach((r)=>syncedReservations.set(r.id,reservationToDbRow(r)));}
+    // 저장에 실패해 아직 서버에 없는 수정 내용. 서버 값을 새로 불러온 뒤 다시 입혀서 잃지 않게 함
+    function unsavedReservationChanges(){
+      const camel=(k)=>k.replace(/_([a-z])/g,(_,c)=>c.toUpperCase());
+      return state.reservations.map((r)=>{const row=reservationToDbRow(r),base=syncedReservations.get(r.id);return{rec:r,isNew:!base,fields:base?Object.keys(row).filter((k)=>JSON.stringify(row[k])!==JSON.stringify(base[k])).map(camel):[]};}).filter((c)=>c.isNew||c.fields.length);
+    }
+    function reapplyUnsavedChanges(list){list.forEach(({rec,isNew,fields})=>{const cur=state.reservations.find((x)=>x.id===rec.id);if(cur)fields.forEach((k)=>{cur[k]=rec[k];});else if(isNew)state.reservations.push(rec);});}
     function saveChangedReservations(){
       const updatedBy=state.currentUser||"관리자",added=[],changed=[];
       state.reservations.forEach((r)=>{
@@ -1509,6 +1515,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
       }
       updateCheckFailed = false;
       if (sig !== serverSignature) queueRefresh(0);
+      else if (!activeSyncs) saveChangedReservations(); // 실패했던 저장만 재시도
     }
 
     function startAutoRefresh() {
@@ -1538,6 +1545,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         if (activeSyncs || version !== syncVersion || isUserEditing()) return false;
 
         if (!resQ.error && resQ.data) {
+          const unsaved = unsavedReservationChanges();
           state.reservations = resQ.data.map((r) => ({
             id: r.id, branch: r.branch, date: r.date, time: r.time, pax: r.pax, kids: r.kids,
             room: r.room, duck: Number(r.duck || 0), name: r.name, phone: r.phone,
@@ -1549,6 +1557,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
             updatedBy: r.updated_by, updatedAt: r.updated_at, deletedAt: r.deleted_at
           }));
           markReservationsSynced();
+          reapplyUnsavedChanges(unsaved);
         }
 
         if (!custQ.error && !credQ.error) {
