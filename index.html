@@ -1191,7 +1191,7 @@ if (sb) {
         if(normalizePhoneDigits(rec.phone).length<8)rec.phone=it.phone;
         rec.updatedBy=state.currentUser;rec.updatedAt=new Date().toISOString();res.filled++;branches.set(rec.branch,(branches.get(rec.branch)||0)+1);
       });
-      if(res.filled){branches.forEach((n,b)=>recordHistory("예약","수정",`네이버 목록 붙여넣기로 이름·전화번호 ${n}건 채움`,b));saveState();renderDashboard();}
+      if(res.filled){branches.forEach((n,b)=>recordHistory("예약","수정",`네이버 목록 붙여넣기로 이름·전화번호 ${n}건 채움`,b));saveState();renderKeepingFocus(renderDashboard);}
       return res;
     }
     function syncNaverFillBtn(){const btn=document.getElementById("naverFillBtn"),today=dateStrFromOffset(0),n=state.reservations.filter((r)=>r.branch===state.branch&&r.date>=today&&r.attendanceStatus!=="cancelled"&&needsNaverContact(r)).length;btn.classList.toggle("hidden",isViewer());btn.textContent=n?`네이버 연락처 없음 ${n}건 · 채우기`:"네이버 연락처 채우기";}
@@ -1384,11 +1384,15 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
       const HELPER_ERRORS={"no-biz":"네이버 예약자관리 화면을 지점마다 한 번씩 연 뒤 다시 눌러주세요.",login:"네이버 로그인이 필요합니다. 열린 화면에서 로그인한 뒤 다시 눌러주세요.",masked:"번호가 가려져 있습니다. 열린 네이버 화면 위쪽에서 개인정보 조회를 켠 뒤 다시 눌러주세요.",empty:"네이버 목록을 읽지 못했습니다. 위 방법으로 직접 붙여넣어 주세요.",busy:"이미 읽는 중입니다. 잠시만 기다려 주세요.",reload:"대시보드를 새로고침(Ctrl+F5)한 뒤 다시 눌러주세요.",closed:"네이버 화면이 닫혀 중단했습니다. 다시 눌러주세요.",timeout:"응답이 없습니다. 대시보드를 새로고침한 뒤 다시 눌러주세요."};
       let helperTimer=null;
       const finish=(result)=>{
-        if(!helperTimer)return;clearTimeout(helperTimer);helperTimer=null;
+        if(!helperTimer)return;clearTimeout(helperTimer);
+        if(isUserEditing()){helperTimer=setTimeout(()=>finish(result),1000);return;} // 표에 입력 중이면 끝난 뒤에 채움
+        helperTimer=null;
         const pages=Array.isArray(result?.pages)?result.pages:[],lines=[];
         if(pages.length){lines.push(summary(applyNaverList(pages.map((p)=>String(p.text||"")).join("\n"))));const short=pages.reduce((n,p)=>n+Math.max(0,(p.total||0)-(p.count||0)),0);if(short)lines.push(`네이버 목록에서 ${short}건은 읽지 못했습니다. 다시 눌러주세요.`);}
         if(result?.error)lines.push(HELPER_ERRORS[result.error]||"네이버 목록을 읽지 못했습니다. 위 방법으로 직접 붙여넣어 주세요.");
+        if(result?.shown)lines.push("뒤쪽에서 다 읽지 못해 네이버 화면을 잠시 띄웠습니다.");
         out.textContent=lines.join("\n");
+        if(box.classList.contains("hidden"))toast(lines.join(" "),Boolean(result?.error));
       };
       window.addEventListener("message",(e)=>{if(e.source===window&&e.origin===location.origin&&e.data?.type==="naver-fill-result")finish(e.data.result);});
       document.getElementById("naverFillBtn").addEventListener("click",()=>{
@@ -1398,8 +1402,8 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         if(!document.documentElement.dataset.naverHelper){input.focus();return;}
         // 도우미(크롬 확장 프로그램)가 있으면 목록을 자동으로 읽음
         const last=state.reservations.filter((r)=>r.attendanceStatus!=="cancelled"&&needsNaverContact(r)).reduce((d,r)=>r.date>d?r.date:d,dateStrFromOffset(0));
-        out.textContent="네이버 목록을 읽는 중입니다. 화면이 잠시 바뀌어도 그대로 두세요.";
-        helperTimer=setTimeout(()=>finish({error:"timeout"}),240000);
+        out.textContent="네이버 목록을 읽는 중입니다. 이 창을 닫고 다른 일을 하셔도 됩니다.";
+        helperTimer=setTimeout(()=>finish({error:"timeout"}),290000);
         window.postMessage({type:"naver-fill-request",days:Math.round((parseDateLocal(last)-parseDateLocal(dateStrFromOffset(0)))/86400000)},location.origin);
       });
       document.getElementById("naverFillClose").addEventListener("click",close);

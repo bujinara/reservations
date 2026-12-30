@@ -17,7 +17,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.type !== "read" || !sender.tab) return;
   if (running) { reply({ error: "busy" }); return; }
   running = true;
-  readAll(sender.tab, msg.days).catch((e) => ({ error: "failed", detail: String(e?.message || e) })).then((r) => { running = false; reply(r); });
+  const alive = setInterval(() => chrome.runtime.getPlatformInfo(), 20000); // 읽는 동안 크롬이 도우미를 재우지 않게 함
+  readAll(sender.tab, msg.days).catch((e) => ({ error: "failed", detail: String(e?.message || e) })).then((r) => { running = false; clearInterval(alive); reply(r); });
   return true;
 });
 
@@ -31,11 +32,9 @@ async function readAll(home, days) {
   const { bizIds = [] } = await chrome.storage.local.get("bizIds");
   if (!bizIds.length) return { error: "no-biz" };
   const windows = Math.min(MAX_WINDOWS, Math.floor(Math.max(0, days) / WINDOW_DAYS) + 1), pages = [];
-  // 화면에 보이지 않는 탭은 목록을 끝까지 불러오지 않으므로 잠시 앞에 띄운다.
   const { maskedTab } = await chrome.storage.session.get("maskedTab");
-  let tab = maskedTab && (await chrome.tabs.get(maskedTab).catch(() => null)), reuse = Boolean(tab?.url?.startsWith(LIST));
-  if (reuse) await chrome.tabs.update(tab.id, { active: true });
-  else tab = null;
+  let tab = maskedTab && (await chrome.tabs.get(maskedTab).catch(() => null)), reuse = Boolean(tab?.url?.startsWith(LIST)), shown = false;
+  if (!reuse) tab = null;
   await chrome.storage.session.remove("maskedTab");
   const reuseBiz = reuse && tab.url.slice(LIST.length).match(/^\d+/)[0];
   const order = reuse ? [reuseBiz, ...bizIds.filter((b) => b !== reuseBiz)] : bizIds;
@@ -45,9 +44,16 @@ async function readAll(home, days) {
       // 직원이 방금 개인정보 조회를 켠 탭은 새로 열지 않고 그대로 읽는다.
       if (reuse) reuse = false;
       else if (tab) await chrome.tabs.update(tab.id, { url });
-      else tab = await chrome.tabs.create({ url, active: true, windowId: home.windowId, index: home.index + 1 });
-      const page = await readTab(tab.id);
+      else tab = await chrome.tabs.create({ url, active: false, windowId: home.windowId, index: home.index + 1 });
+      let page = await readTab(tab.id);
+      // 뒤쪽 탭에서 끝까지 읽지 못했을 때만 앞에 띄워 다시 읽는다.
+      if (!shown && (page.error === "empty" || page.total > page.count)) {
+        shown = true;
+        await chrome.tabs.update(tab.id, { active: true });
+        page = await readTab(tab.id);
+      }
       if (page.error) {
+        if (page.error !== "closed") await chrome.tabs.update(tab.id, { active: true }).catch(() => {});
         // 로그인이나 개인정보 조회는 사람이 직접 해야 하므로 탭을 열어 둔다.
         if (page.error === "masked") await chrome.storage.session.set({ maskedTab: tab.id });
         return { error: page.error, pages };
@@ -56,8 +62,8 @@ async function readAll(home, days) {
     }
   }
   await chrome.tabs.remove(tab.id).catch(() => {});
-  await chrome.tabs.update(home.id, { active: true }).catch(() => {});
-  return { pages };
+  if (shown) await chrome.tabs.update(home.id, { active: true }).catch(() => {});
+  return { pages, shown };
 }
 
 async function readTab(tabId) {
@@ -102,9 +108,10 @@ async function readList() {
     for (const el of [document.scrollingElement, ...document.querySelectorAll("div,section,main,ul,tbody")]) {
       if (!el || el.scrollHeight <= el.clientHeight + 4 || (el !== document.scrollingElement && !/auto|scroll/.test(getComputedStyle(el).overflowY))) continue;
       const y = el.scrollTop; el.scrollTop = y + el.clientHeight * 0.8; if (el.scrollTop > y) moved = true;
+      if (document.hidden) (el === document.scrollingElement ? document : el).dispatchEvent(new Event("scroll")); // 뒤쪽 탭에서는 스크롤 신호가 늦게 옴
     }
     idle = ids.size > before || moved ? 0 : idle + 1;
-    if (idle >= 8) break;
+    if (idle >= (document.hidden ? 5 : 8)) break;
     await wait(350);
   }
   const text = parts.join("\n");
