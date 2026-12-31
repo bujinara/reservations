@@ -1664,7 +1664,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     {
       const box=document.getElementById("catchFillBackdrop"),out=document.getElementById("catchFillResult"),sampleBtn=document.getElementById("catchFillSample");
       const ERRORS={login:"캐치테이블 로그인이 필요합니다. 열린 화면에서 로그인한 뒤 다시 눌러주세요.",layout:"캐치테이블 화면에서 예약 표를 읽지 못해 중단했습니다. 아래 '화면 구조 저장' 파일과 이 글을 보내주세요.",store:"캐치테이블에서 지점 이름을 찾지 못했습니다. 아래 '화면 구조 저장' 파일을 보내주세요.",busy:"이미 읽는 중입니다. 잠시만 기다려 주세요.",reload:"대시보드를 새로고침(Ctrl+F5)한 뒤 다시 눌러주세요.",closed:"캐치테이블 화면이 닫혀 중단했습니다. 다시 눌러주세요.",timeout:"응답이 없습니다. 대시보드를 새로고침한 뒤 다시 눌러주세요."};
-      let running=false,unseen=false,samples=[],seq=0,onPage=()=>{};
+      const tried={};let running=false,unseen=false,samples=[],seq=0,onPage=()=>{};
       window.addEventListener("message",(e)=>{if(e.source===window&&e.origin===location.origin&&e.data?.type==="catch-fill-page"&&e.data.page)onPage(e.data.page);});
       const ask=(plan,got)=>new Promise((done)=>{
         const id=++seq;let timer;
@@ -1690,12 +1690,12 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         let r=await settle();const sum={moved:r.moved,pay:r.pay,deposit:r.deposit};
         // 원래 날짜에 없는 예약은 날짜가 옮겨진 것일 수 있어, 앞으로 2주와 원래 날짜 앞뒤 1주를 더 찾아봄
         if(!error&&r.lost.length){
-          const today=dateStrFromOffset(0),plan=BRANCHES.map((branch)=>{
-            const lost=r.lost.filter((x)=>x.branch===branch),days=new Set(lost.length?Array.from({length:14},(_,i)=>dateStrFromOffset(i)):[]);
+          const today=dateStrFromOffset(0),searched=r.lost.filter((x)=>!(Date.now()-(tried[x.id]||0)<43200000)),plan=BRANCHES.map((branch)=>{ // 12시간 안에 찾아봤는데 없던 예약은 다시 뒤지지 않음
+            const lost=searched.filter((x)=>x.branch===branch),days=new Set(lost.length?Array.from({length:14},(_,i)=>dateStrFromOffset(i)):[]);
             lost.forEach((x)=>{const gap=Math.round((parseDateLocal(x.date)-parseDateLocal(today))/86400000);for(let i=-7;i<=7;i++)if(gap+i>=0)days.add(dateStrFromOffset(gap+i));});
             return{branch,dates:[...days].filter((d)=>!pages.some((p)=>p.branch===branch&&p.date===d)).sort()};
           }).filter((p)=>p.dates.length);
-          if(plan.length){await read(plan,`원래 날짜에 없는 예약 ${r.lost.length}건을 다른 날짜에서 찾는 중입니다.`);r=await settle();sum.moved=[...sum.moved,...r.moved];sum.pay+=r.pay;sum.deposit+=r.deposit;}
+          if(plan.length){await read(plan,`원래 날짜에 없는 예약 ${searched.length}건을 다른 날짜에서 찾는 중입니다.`);r=await settle();if(!error&&!failed.length)r.lost.filter((x)=>pages.every((p)=>p.branch!==x.branch||p.complete)).forEach((x)=>{tried[x.id]=Date.now();});sum.moved=[...sum.moved,...r.moved];sum.pay+=r.pay;sum.deposit+=r.deposit;}
         }
         const cols=pages.find((p)=>p.cols?.length)?.cols||[],hidden=["전화번호","예약금상태","결제금액"].filter((c)=>cols.length&&!cols.some((x)=>x.startsWith(c)));
         const lines=[error&&(ERRORS[error]||"캐치테이블 목록을 읽지 못했습니다. 다시 눌러주세요."),
@@ -1710,7 +1710,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         if(isViewer())return;box.classList.remove("hidden");if(running)return;
         if(unseen){setUnseen(false);return;} // 창을 닫은 사이 끝난 결과를 먼저 보여줌
         sampleBtn.classList.add("hidden");
-        if(!(Number(document.documentElement.dataset.catchHelper)>=1.5)){out.textContent="크롬 확장 프로그램 '채우기 도우미' 1.5가 필요합니다. 새 버전으로 바꾼 뒤 대시보드를 새로고침(Ctrl+F5)해 주세요.";return;}
+        if(!(Number(document.documentElement.dataset.catchHelper)>=1.6)){out.textContent="크롬 확장 프로그램 '채우기 도우미' 1.6이 필요합니다. 새 버전으로 바꾼 뒤 대시보드를 새로고침(Ctrl+F5)해 주세요.";return;}
         running=true;let text;try{text=await run();}catch(e){console.error(e);text="채우지 못했습니다. 다시 눌러주세요.";}
         running=false;out.textContent=text;samples=[...new Set(samples)].slice(0,8);sampleBtn.classList.toggle("hidden",!samples.length);
         if(box.classList.contains("hidden")){setUnseen(true);toast("캐치테이블 채우기가 끝났습니다. '캐치테이블 결과 보기'를 눌러 확인하세요.");}

@@ -76,6 +76,7 @@ window.__yk ||= (() => {
   }
   /** 고객명 칸의 작은 아이콘 하나가 pay인지: true, 아니면 false, 알 수 없으면 null */
   async function isPay(el) {
+    if (/customer_grade/.test(el.src || "")) return false; // 고객 등급 표시
     const st = getComputedStyle(el), bg = st.backgroundImage.match(/url\("?(.+?)"?\)/)?.[1];
     let colors = [];
     if (/^svg$/i.test(el.tagName)) colors = [el, ...el.querySelectorAll("*")].filter((n) => !n.closest("defs,clipPath,mask") && !/^(svg|g)$/i.test(n.tagName)).map((n) => rgb(getComputedStyle(n).fill)).filter((c) => c && isColor(c));
@@ -94,6 +95,9 @@ window.__yk ||= (() => {
     const values = [...smallest(/(^|\D)(20)?\d{2}[.\-/] ?\d{1,2}[.\-/] ?\d{1,2}(\D|$)/).map(text), ...[...document.querySelectorAll("input,button")].filter((i) => box(i).width).flatMap((i) => [i.value, i.getAttribute("aria-label")])];
     return values.map((v) => String(v || "").match(/(?:^|\D)(?:20)?(\d{2})[.\-/] ?(\d{1,2})[.\-/] ?(\d{1,2})(?:\D|$)/)).filter(Boolean).map((m) => `20${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
   }
+
+  // 예약이 없는 날은 팀 수 없이 큰 그림과 안내 글만 나온다.
+  const isEmptyDay = () => !smallest(SECTION).length && !smallest(/^고객명$/).length && [...document.querySelectorAll("svg")].some((g) => { const r = box(g), t = g.nextElementSibling; return r.width >= 60 && r.width <= 160 && t && box(t).width && /^[가-힣 .,!?]{5,40}$/.test(text(t)); });
 
   const HEAD = { time: "방문 시간", name: "고객명", phone: "전화번호", menu: "메뉴", status: "예약금 상태", amount: "결제 금액" };
   const KNOWN = /^(방문 ?시간|상태|고객명|자동결제|전화번호|인원|테이블|메뉴|요청사항|예약금 ?상태|결제 ?금액)/;
@@ -137,6 +141,8 @@ window.__yk ||= (() => {
       dates = dated || (!shown.length && location.search.includes(want.replace(/-/g, ""))) ? want : shown[0] || null;
       total = n ? Number(text(n).match(/전체 ?([\d,]+)/)[1].replace(/,/g, "")) : null;
       if (total === null) { const parts = smallest(SECTION); if (parts.length) total = parts.reduce((a, el) => a + Number(text(el).match(/(\d+) ?팀/)[1]), 0); }
+      const empty = total === null && isEmptyDay();
+      if (empty) total = 0;
       if (dates === want) {
         const snap = snapshot(), nth = {}, before = seen.size;
         timeCount = Math.max(timeCount, snap.times);
@@ -150,7 +156,7 @@ window.__yk ||= (() => {
         if (total > 0 && seen.size >= total && calm >= 2) break;
         if (total === null && seen.size && calm >= 12) break;
         // 처음에 잠깐 0팀으로 보일 수 있어 조금 기다렸다가 빈 날로 본다.
-        if (total === 0) { zeroAt ||= Date.now(); if (Date.now() - zeroAt > 2500) break; } else zeroAt = 0;
+        if (total === 0) { zeroAt ||= Date.now(); if (Date.now() - zeroAt > (empty ? 1500 : 2500)) break; } else zeroAt = 0;
         if (total > seen.size && calm >= 3) {
           let moved = false;
           for (const el of [document.scrollingElement, ...all()]) {
