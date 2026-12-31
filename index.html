@@ -1405,26 +1405,6 @@ if (sb) {
       if(branches.size){branches.forEach((n,b)=>recordHistory("예약","수정",`네이버 목록으로 이름·연락처·쿠폰·방문자 ${n}건 채움`,b));saveState();renderKeepingFocus(renderDashboard);}
       return res;
     }
-    // 매일 정해진 시각에 네이버·캐치테이블을 차례로 채움. 운영자로 로그인한 대시보드가 열려 있을 때만 동작하고,
-    // 그 시각에 PC가 꺼져 있었으면 켠 뒤 가장 최근 시각 한 번만 채움
-    const AUTO_FILL_HOURS=[9,12,17,20],AUTO_FILL_KEY="reservation_crm_auto_fill_v1",autoFillers={};
-    let autoFillRunning=false;
-    const readAutoFill=()=>{try{return JSON.parse(localStorage.getItem(AUTO_FILL_KEY))||{};}catch(e){return{};}};
-    function autoFillNote(){const v=readAutoFill();return v.at?`\n마지막 자동 채우기 ${v.at}${v.failed?` (${v.failed} 실패)`:""}`:"";}
-    async function autoFill(){
-      if(autoFillRunning||!sb||!isOperator()||!(Number(document.documentElement.dataset.catchHelper)>=1.7))return;
-      const now=new Date(),hour=AUTO_FILL_HOURS.filter((h)=>h<=now.getHours()).pop(),slot=hour&&`${dateStrFromOffset(0)} ${pad(hour)}`;
-      if(!slot||(readAutoFill().slot||"")>=slot)return;
-      const save=(v)=>{try{localStorage.setItem(AUTO_FILL_KEY,JSON.stringify(v));}catch(e){}},at=`${now.getMonth()+1}/${now.getDate()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-      autoFillRunning=true;save({slot,at}); // 같은 PC에서 창을 여러 개 열어도 한 번만
-      try{
-        await refreshFromServer();
-        const failed=[];
-        for(const [key,label] of [["naver","네이버"],["catch","캐치테이블"]]){const error=await autoFillers[key]();if(error&&error!=="busy")failed.push(label);}
-        save({slot,at,failed:failed.join("·")});syncNaverFillBtn();
-        toast(failed.length?`자동 채우기: ${failed.join("·")}을(를) 채우지 못했습니다. 빨간 점이 있는 버튼을 눌러 확인해 주세요.`:"자동 채우기가 끝났습니다.",Boolean(failed.length));
-      }finally{autoFillRunning=false;}
-    }
     // 캐치테이블 관리자 목록에서 읽은 줄과 대시보드 예약을 맞춤
     const catchDigits=(v)=>normalizePhoneDigits(v).replace(/^82(?=1)/,"0");
     const catchName=(v)=>String(v||"").replace(/\((신규|재방문)\)|님$/g,"").replace(/\s/g,"");
@@ -1479,7 +1459,7 @@ if (sb) {
       if(branches.size){branches.forEach((n,b)=>recordHistory("예약","수정",`캐치테이블 목록으로 ${n}건 업데이트`,b));saveState();renderKeepingFocus(renderDashboard);}
       return out;
     }
-    function syncNaverFillBtn(){const btn=document.getElementById("naverFillBtn"),today=dateStrFromOffset(0),n=state.reservations.filter((r)=>r.branch===state.branch&&r.date>=today&&r.attendanceStatus!=="cancelled"&&needsNaverContact(r)).length;const count=document.getElementById("naverFillCount");document.getElementById("fillBtns").classList.toggle("hidden",!isOperator());count.textContent=n;count.classList.toggle("hidden",!n);btn.title=(n?`이름·전화번호가 비어 있는 네이버 예약 ${n}건`:"네이버 예약의 이름·전화번호 채우기")+autoFillNote();document.getElementById("catchFillBtn").title="캐치테이블의 pay·예약금·바뀐 날짜와 시간 채우기"+autoFillNote();}
+    function syncNaverFillBtn(){const btn=document.getElementById("naverFillBtn"),today=dateStrFromOffset(0),n=state.reservations.filter((r)=>r.branch===state.branch&&r.date>=today&&r.attendanceStatus!=="cancelled"&&needsNaverContact(r)).length;const count=document.getElementById("naverFillCount");document.getElementById("fillBtns").classList.toggle("hidden",!isOperator());count.textContent=n;count.classList.toggle("hidden",!n);btn.title=(n?`이름·전화번호가 비어 있는 네이버 예약 ${n}건`:"네이버 예약의 이름·전화번호 채우기");document.getElementById("catchFillBtn").title="캐치테이블의 pay·예약금·바뀐 날짜와 시간 채우기";}
     function syncChannelBanner(){const viewer=isViewer(),active=!viewer&&state.channel!=="전체";document.body.classList.toggle("channel-filter-active",active);const banner=document.getElementById("channelBanner"),txt=document.getElementById("channelBannerText");if(!active){banner.classList.add("hidden");return;}txt.textContent=`${CHANNEL_LABELS[state.channel]||state.channel} 예약 필터 적용 중 · ${state.branch} 경로별 목록만 표시됩니다.`;banner.classList.remove("hidden");}
 
     // 색상과 지점 이름은 항상 실제로 보고 있는 지점에서 가져옴
@@ -1690,7 +1670,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     {
       const box=document.getElementById("catchFillBackdrop"),out=document.getElementById("catchFillResult"),sampleBtn=document.getElementById("catchFillSample");
       const ERRORS={login:"캐치테이블 로그인이 필요합니다. 열린 화면에서 로그인한 뒤 다시 눌러주세요.",layout:"캐치테이블 화면에서 예약 표를 읽지 못해 중단했습니다. 아래 '화면 구조 저장' 파일과 이 글을 보내주세요.",store:"캐치테이블에서 지점 이름을 찾지 못했습니다. 아래 '화면 구조 저장' 파일을 보내주세요.",busy:"이미 읽는 중입니다. 잠시만 기다려 주세요.",reload:"대시보드를 새로고침(Ctrl+F5)한 뒤 다시 눌러주세요.",closed:"캐치테이블 화면이 닫혀 중단했습니다. 다시 눌러주세요.",timeout:"응답이 없습니다. 대시보드를 새로고침한 뒤 다시 눌러주세요."};
-      const tried={};let quiet=false,lastError=null,running=false,unseen=false,samples=[],seq=0,onPage=()=>{};
+      const tried={};let running=false,unseen=false,samples=[],seq=0,onPage=()=>{};
       window.addEventListener("message",(e)=>{if(e.source===window&&e.origin===location.origin&&e.data?.type==="catch-fill-page"&&e.data.page)onPage(e.data.page);});
       const ask=(plan,got)=>new Promise((done)=>{
         const id=++seq;let timer;
@@ -1698,7 +1678,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         const alive=()=>{clearTimeout(timer);timer=setTimeout(()=>stop({error:"timeout"}),90000);}; // 90초 동안 아무 소식이 없을 때만 중단
         const on=(e)=>{if(e.source===window&&e.origin===location.origin&&e.data?.type==="catch-fill-result"&&e.data.id===id)stop(e.data.result);};
         onPage=(p)=>{alive();got(p);};alive();
-        window.addEventListener("message",on);window.postMessage({type:"catch-fill-request",id,plan,quiet},location.origin);
+        window.addEventListener("message",on);window.postMessage({type:"catch-fill-request",id,plan},location.origin);
       });
       const names=(list)=>list.slice(0,6).map((r)=>r.name).join(", ")+(list.length>6?` 외 ${list.length-6}명`:"");
       async function run(){
@@ -1707,7 +1687,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
           total=plan.reduce((n,p)=>n+p.dates.length,0);let done=0;
           const show=()=>{out.textContent=`${label} ${done}/${total}\n이 창을 닫고 대시보드에서 다른 일을 하셔도 됩니다. 캐치테이블 화면은 잠시 만지지 말아 주세요.`;};show();
           const r=await ask(plan,(p)=>{done++;const i=pages.findIndex((x)=>x.branch===p.branch&&x.date===p.date);if(i<0)pages.push(p);else pages[i]=p;samples.push(...(p.samples||[]));show();});
-          failed.push(...(r.failed||[]));samples.push(...(r.samples||[]),...(r.failed||[]).flatMap((f)=>f.samples||[]));if(r.error)lastError=error=r.error;
+          failed.push(...(r.failed||[]));samples.push(...(r.samples||[]),...(r.failed||[]).flatMap((f)=>f.samples||[]));if(r.error)error=r.error;
         };
         const settle=async()=>{while(isUserEditing())await new Promise((r)=>setTimeout(r,1000));const a=applyCatchPages(pages);["lost","unread","cancelled","unsure"].forEach((k)=>{a[k]=a[k].filter((x)=>x.date>=from);});return a;}; // 지난 예약은 결과에 적지 않음. 표에 입력 중이면 끝난 뒤에 채움
         const first=BRANCHES.map((branch)=>({branch,dates:[...new Set(state.reservations.filter((r)=>r.branch===branch&&isCatchRecord(r)&&r.date>=from).map((r)=>r.date))].sort()})).filter((p)=>p.dates.length);
@@ -1741,15 +1721,10 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         if(unseen){setUnseen(false);return;} // 창을 닫은 사이 끝난 결과를 먼저 보여줌
         sampleBtn.classList.add("hidden");
         if(!(Number(document.documentElement.dataset.catchHelper)>=1.6)){out.textContent="크롬 확장 프로그램 '채우기 도우미' 1.6이 필요합니다. 새 버전으로 바꾼 뒤 대시보드를 새로고침(Ctrl+F5)해 주세요.";return;}
-        await start(false);
+        running=true;btn.classList.add("working");let text;try{text=await run();}catch(e){console.error(e);text="채우지 못했습니다. 다시 눌러주세요.";}
+        running=false;btn.classList.remove("working");out.textContent=text;samples=[...new Set(samples)].slice(0,8);sampleBtn.classList.toggle("hidden",!samples.length);
+        if(box.classList.contains("hidden")){setUnseen(true);toast("캐치테이블 채우기가 끝났습니다. 버튼을 다시 누르면 결과가 보입니다.");}
       });
-      async function start(auto){
-        running=true;quiet=auto;lastError=null;btn.classList.add("working");let text;try{text=await run();}catch(e){console.error(e);lastError="failed";text="채우지 못했습니다. 다시 눌러주세요.";}
-        running=false;btn.classList.remove("working");if(auto)text=`${autoFillNote().trim()}\n\n${lastError==="login"?"캐치테이블 로그인이 풀려 있어 채우지 못했습니다. 로그인한 뒤 버튼을 다시 눌러주세요.":text}`;out.textContent=text;samples=[...new Set(samples)].slice(0,8);sampleBtn.classList.toggle("hidden",!samples.length);
-        if(box.classList.contains("hidden")&&(!auto||lastError)){setUnseen(true);if(!auto)toast("캐치테이블 채우기가 끝났습니다. 버튼을 다시 누르면 결과가 보입니다.");}
-        return lastError;
-      }
-      autoFillers.catch=()=>running?"busy":start(true);
       sampleBtn.addEventListener("click",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([samples.join("\n\n")],{type:"text/plain;charset=utf-8"}));a.download="캐치테이블_화면구조.txt";a.click();URL.revokeObjectURL(a.href);});
       document.getElementById("catchFillClose").addEventListener("click",()=>box.classList.add("hidden"));
       box.addEventListener("keydown",(e)=>{if(e.key==="Escape")box.classList.add("hidden");});
@@ -1759,7 +1734,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
       const close=()=>{box.classList.add("hidden");input.value="";};
       const summary=(r)=>[`목록 ${r.read}건 중 ${r.filled}건을 채웠습니다.`,r.already&&`이미 채워진 예약 ${r.already}건`,r.missing&&`대시보드에 없는 예약 ${r.missing}건`,r.mismatch&&`이름이 맞지 않아 건너뛴 예약 ${r.mismatch}건`,r.coupon&&`쿠폰(음료) 표시 ${r.coupon}건`,r.visitor&&`방문자 추가 ${r.visitor}건`].filter(Boolean).join("\n");
       const HELPER_ERRORS={"no-biz":"네이버 예약자관리 화면을 지점마다 한 번씩 연 뒤 다시 눌러주세요.",login:"네이버 로그인이 필요합니다. 열린 화면에서 로그인한 뒤 다시 눌러주세요.",masked:"번호가 가려져 있습니다. 열린 네이버 화면 위쪽에서 개인정보 조회를 켠 뒤 다시 눌러주세요.",empty:"네이버 목록을 읽지 못했습니다. 위 방법으로 직접 붙여넣어 주세요.",busy:"이미 읽는 중입니다. 잠시만 기다려 주세요.",reload:"대시보드를 새로고침(Ctrl+F5)한 뒤 다시 눌러주세요.",closed:"네이버 화면이 닫혀 중단했습니다. 다시 눌러주세요.",timeout:"응답이 없습니다. 대시보드를 새로고침한 뒤 다시 눌러주세요."};
-      let helperTimer=null,samples=[],ended=null,unseen=false;const btn=document.getElementById("naverFillBtn"),setUnseen=(v)=>{unseen=v;btn.classList.toggle("has-note",v);btn.querySelector(".fill-label").textContent=v?"네이버 결과":"네이버 채우기";};
+      let helperTimer=null,samples=[];const btn=document.getElementById("naverFillBtn");
       document.getElementById("naverFillSample").addEventListener("click",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([samples.join("\n\n")],{type:"text/plain;charset=utf-8"}));a.download="네이버_화면구조.txt";a.click();URL.revokeObjectURL(a.href);});
       const finish=(result)=>{
         if(!helperTimer)return;clearTimeout(helperTimer);
@@ -1767,14 +1742,10 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         helperTimer=null;
         const pages=Array.isArray(result?.pages)?result.pages:[],lines=[];
         if(pages.length){lines.push(summary(applyNaverList(pages.map((p)=>String(p.text||"")).join("\n"),pages.flatMap((p)=>p.coupons||[]))));if(pages.some((p)=>!Array.isArray(p.coupons)))lines.push("쿠폰을 읽으려면 크롬 확장 프로그램을 새 버전으로 바꿔주세요.");samples=pages.flatMap((p)=>p.samples||[]);document.getElementById("naverFillSample").classList.toggle("hidden",!samples.length);const short=pages.reduce((n,p)=>n+Math.max(0,(p.total||0)-(p.count||0)),0);if(short)lines.push(`네이버 목록에서 ${short}건은 읽지 못했습니다. 다시 눌러주세요.`);}
-        if(result?.error&&!(ended&&["login","masked"].includes(result.error)))lines.push(HELPER_ERRORS[result.error]||"네이버 목록을 읽지 못했습니다. 위 방법으로 직접 붙여넣어 주세요.");
+        if(result?.error)lines.push(HELPER_ERRORS[result.error]||"네이버 목록을 읽지 못했습니다. 위 방법으로 직접 붙여넣어 주세요.");
         if(result?.branches&&result.branches<BRANCHES.length)lines.push(`지점 ${BRANCHES.length}곳 중 ${result.branches}곳만 읽었습니다. 빠진 지점의 네이버 예약자관리 화면을 한 번 열어주세요.`);
         if(result?.shown)lines.push("뒤쪽에서 다 읽지 못해 네이버 화면을 잠시 띄웠습니다.");
         btn.classList.remove("working");
-        if(ended){ // 자동으로 채운 경우
-          const error=result?.error||null;if(error==="login")lines.push("네이버 로그인이 풀려 있습니다. 로그인한 뒤 버튼을 다시 눌러주세요.");else if(error==="masked")lines.push("네이버에서 개인정보 조회가 꺼져 있습니다. 버튼을 다시 누르면 화면이 열립니다.");
-          out.textContent=`${autoFillNote().trim()}\n\n${lines.join("\n")}`;if(error&&box.classList.contains("hidden"))setUnseen(true);const done=ended;ended=null;done(error);return;
-        }
         out.textContent=lines.join("\n");
         if(box.classList.contains("hidden"))toast(lines.join(" "),Boolean(result?.error));
       };
@@ -1782,20 +1753,15 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
       document.getElementById("naverFillBtn").addEventListener("click",()=>{
         if(!isOperator())return;input.value="";box.classList.remove("hidden");
         if(helperTimer)return;
-        if(unseen){setUnseen(false);return;}
         out.textContent="";
         if(!document.documentElement.dataset.naverHelper){input.focus();return;}
-        start(false);
-      });
-      // 도우미(크롬 확장 프로그램)가 있으면 목록을 자동으로 읽음
-      function start(quiet){
+        // 도우미(크롬 확장 프로그램)가 있으면 목록을 자동으로 읽음
         btn.classList.add("working");
         const last=state.reservations.filter((r)=>r.attendanceStatus!=="cancelled"&&needsNaverContact(r)).reduce((d,r)=>r.date>d?r.date:d,dateStrFromOffset(0));
         out.textContent="네이버 목록을 읽는 중입니다. 이 창을 닫고 다른 일을 하셔도 됩니다.";
         helperTimer=setTimeout(()=>finish({error:"timeout"}),290000);
-        window.postMessage({type:"naver-fill-request",quiet,days:Math.round((parseDateLocal(last)-parseDateLocal(dateStrFromOffset(0)))/86400000)},location.origin);
-      }
-      autoFillers.naver=()=>helperTimer?"busy":new Promise((done)=>{ended=done;start(true);});
+        window.postMessage({type:"naver-fill-request",days:Math.round((parseDateLocal(last)-parseDateLocal(dateStrFromOffset(0)))/86400000)},location.origin);
+      });
       document.getElementById("naverFillClose").addEventListener("click",close);
       box.addEventListener("keydown",(e)=>{if(e.key==="Escape")close();});
       input.addEventListener("input",()=>{
@@ -2070,7 +2036,6 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
       renderDashboard();
       subscribeRealtimeUpdates();
       startAutoRefresh();
-      setInterval(autoFill,30000);
       if(!sb)toast("안내: SUPABASE_URL/KEY 미입력 상태(로컬 캐시 동작)",true);
       try{const s=JSON.parse(sessionStorage.getItem(SESSION_KEY)||"null"),u=s&&users.find((x)=>x.id===s.id);if(u)applySession(u);else openLoginModal();}catch(e){openLoginModal();}
     });
