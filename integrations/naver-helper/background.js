@@ -19,6 +19,8 @@ chrome.tabs.onUpdated.addListener((_id, _change, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  // 뒤쪽 탭은 크롬이 시계를 1초 단위로 늦추므로, 기다리는 시간은 여기서 재어 준다.
+  if (msg?.type === "sleep") { setTimeout(() => reply(true), Math.min(2000, Number(msg.ms) || 0)); return true; }
   if (!["read", "read-catch"].includes(msg?.type) || !sender.tab) return;
   if (running) { reply({ error: "busy" }); return; }
   running = true;

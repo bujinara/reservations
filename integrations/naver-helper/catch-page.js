@@ -1,6 +1,6 @@
 // 캐치테이블 화면 안에서 실행된다. 표의 제목 줄을 기준으로 칸을 찾아 글자와 pay 표시를 읽는다.
 window.__yk ||= (() => {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const wait = (ms) => new Promise((r) => { setTimeout(r, ms); chrome.runtime.sendMessage({ type: "sleep", ms }).then(r, () => {}); });
   const squash = (v) => String(v || "").replace(/\s+/g, " ").trim();
   const text = (el) => squash(el.textContent);
   const box = (el) => el.getBoundingClientRect();
@@ -32,19 +32,26 @@ window.__yk ||= (() => {
 
   async function branch(want) {
     let el;
-    for (let i = 0; i < 40 && !(el = switcher()); i++) { if (isLogin()) return { error: "login" }; await wait(300); }
+    for (let i = 0; i < 60 && !(el = switcher()); i++) { if (isLogin()) return { error: "login" }; await wait(250); }
     if (!el) return { branch: null, samples: [outline(document.body)] };
     const now = branchOf(text(el));
     if (!want || now === want) return { branch: now };
-    const press = (t) => ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach((k) => t.dispatchEvent(new (k.startsWith("p") ? PointerEvent : MouseEvent)(k, { bubbles: true, cancelable: true, view: window, button: 0 })));
-    press(el);
-    let option;
-    for (let i = 0; i < 12 && !option; i++) { await wait(300); option = smallest(STORE).find((o) => o !== el && !el.contains(o) && branchOf(text(o)) === want); }
-    if (!option) { const samples = [outline(el.parentElement?.parentElement || el)]; document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return { branch: now, samples }; }
-    press(option);
-    for (let i = 0; i < 25; i++) { await wait(300); const s = switcher(); if (s && branchOf(text(s)) === want && smallest(STORE).filter((o) => branchOf(text(o))).length === 1) return { branch: want }; }
-    const s = switcher();
-    return { branch: s ? branchOf(text(s)) : null, samples: [outline(el.parentElement?.parentElement || el)] };
+    const fire = (t, kinds) => kinds.forEach((k) => t.dispatchEvent(new (k.startsWith("p") ? PointerEvent : MouseEvent)(k, { bubbles: true, cancelable: true, view: window, button: 0 })));
+    const FULL = ["pointerdown", "mousedown", "pointerup", "mouseup", "click"];
+    const options = () => smallest(STORE).filter((o) => o !== el && !el.contains(o) && !o.contains(el) && branchOf(text(o)));
+    const find = () => options().find((o) => branchOf(text(o)) === want);
+    // 목록을 여는 방식이 화면마다 달라 몇 가지 방법으로 눌러 본다.
+    let option = find();
+    for (const kinds of [["click"], FULL, ["pointerdown", "mousedown"]]) {
+      if (option) break;
+      fire(el, kinds);
+      for (let i = 0; i < 8 && !option; i++) { await wait(200); option = find(); }
+    }
+    const report = (step) => ({ branch: branchOf(text(switcher() || el)), why: `${step} · 보이는 지점 ${[...new Set(options().map((o) => branchOf(text(o))))].join(", ") || "없음"}`, samples: [outline(document.body)] });
+    if (!option) { const r = report("지점 목록에서 찾지 못함"); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return r; }
+    fire(option, FULL);
+    for (let i = 0; i < 32; i++) { await wait(250); const s = switcher(); if (s && branchOf(text(s)) === want && (i > 3 || !options().length)) return { branch: want }; }
+    return report("골랐지만 바뀌지 않음");
   }
 
   const isOrange = ([r, g, b]) => r >= 190 && g <= 130 && b <= 100;
@@ -118,11 +125,12 @@ window.__yk ||= (() => {
     return { rows, times: times.length, cols: heads[0]?.cells.map((c) => c.title.replace(/\s/g, "")) || [] };
   }
 
-  async function day(want) {
+  async function day(want, store) {
     const start = Date.now(), seen = new Map();
     let total = null, cols = [], dates = null, dated = false, timeCount = 0, calm = 0, zeroAt = 0;
     while (Date.now() - start < 20000) {
       if (isLogin()) return { error: "login" };
+      const at = switcher(); if (at && store && branchOf(text(at)) !== store) return { branch: branchOf(text(at)), date: want, rows: [], samples: [] };
       const shown = shownDates(), n = smallest(/전체 ?[\d,]+ ?팀/)[0];
       dated = shown.includes(want);
       // 날짜 글자를 못 찾으면 주소의 날짜를 따르되, 확실하지 않다고 표시해 예약일을 옮기는 데는 쓰지 않는다.
