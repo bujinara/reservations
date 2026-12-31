@@ -1,5 +1,6 @@
 // 대시보드에서 버튼을 눌렀을 때만 네이버 예약자관리 목록을 열어 읽는다.
 // 읽은 내용은 저장하지 않고 대시보드로 넘긴다. 저장하는 것은 지점 번호뿐이다.
+importScripts("catch.js"); // 캐치테이블
 const LIST = "https://partner.booking.naver.com/bizes/";
 const WINDOW_DAYS = 31, MAX_WINDOWS = 3;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -18,11 +19,11 @@ chrome.tabs.onUpdated.addListener((_id, _change, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  if (msg?.type !== "read" || !sender.tab) return;
+  if (!["read", "read-catch"].includes(msg?.type) || !sender.tab) return;
   if (running) { reply({ error: "busy" }); return; }
   running = true;
   const alive = setInterval(() => chrome.runtime.getPlatformInfo(), 20000); // 읽는 동안 크롬이 도우미를 재우지 않게 함
-  readAll(sender.tab, msg.days).catch((e) => ({ error: "failed", detail: String(e?.message || e) })).then((r) => { running = false; clearInterval(alive); reply(r); });
+  (msg.type === "read" ? readAll(sender.tab, msg.days) : readCatch(sender.tab, msg.plan)).catch((e) => ({ error: "failed", detail: String(e?.message || e) })).then((r) => { running = false; clearInterval(alive); reply(r); });
   return true;
 });
 
