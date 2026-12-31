@@ -278,6 +278,8 @@
     tr.visited-row { --state-bar: #3a3a3c; } tr.cancelled-row { --state-bar: var(--orange); } tr.noshow-row { --state-bar: var(--err); }
     tr:is(.visited-row, .cancelled-row, .noshow-row) td:first-child { box-shadow: inset 4px 0 0 var(--state-bar); } tr:is(.visited-row, .cancelled-row, .noshow-row) td:last-child { box-shadow: inset -4px 0 0 var(--state-bar); }
     tr[data-id] td:first-child, tr[data-id] td:last-child { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    /* 완료·취소·노쇼 행의 아이콘과 버튼은 흑백으로. 상태 버튼(첫 칸)과 양끝 색상 바만 색을 유지 */
+    tr:is(.visited-row, .cancelled-row, .noshow-row) td :is(.ch-badge, .pay-dot, .visit-dot, .chip, button:not(.status-btn, .picker-btn)) { filter: grayscale(1) !important; }
     tr.visited-row .inline-edit, tr.visited-row .picker-btn, tr.visited-row .pax-plus, tr.visited-row .color-btn { color: #6e6e73 !important; background: transparent !important; }
     tr.visited-row .name-input { text-decoration: line-through; }
     tr.cancelled-row td { background: #fff3eb !important; color: var(--orange); }
