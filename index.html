@@ -194,6 +194,7 @@
 
     .duck-strip { margin: 0 10px 6px; background: #1c1c1e; color: #f5f5f7; border-radius: 10px; padding: 5px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10); }
     .duck-metrics { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+    .duck-strip .fill-btns { margin-left: auto; gap: 6px 8px; }
     .duck-stock-btn { min-width: 54px; border: 1px solid rgba(255, 255, 255, 0.25); background: #2c2c2e; color: #fff; border-radius: 6px; padding: 1px 7px; text-align: right; cursor: pointer; }
     .duck-rem-ok { color: #30d158; } .duck-rem-low { color: #ffd60a; } .duck-rem-zero { color: #ff453a; }
 
@@ -289,10 +290,12 @@
     .inline-edit[readonly] { cursor: not-allowed; opacity: 0.82; }
     textarea.inline-edit { resize: none; overflow: hidden; display: block; white-space: pre-wrap; line-height: 1.24; min-height: 22px; }
     .pax-box { display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
-    .pax-box label { display: inline-flex; align-items: center; font-size: 12pt; } .pax-box label.kid-soft, .pax-box label.kid-nonzero { font-size: 11pt; }
+    .pax-box label { display: inline-flex; align-items: baseline; font-size: 12pt; } .pax-box label.kid-soft, .pax-box label.kid-nonzero { font-size: 11pt; }
     .pax-box .pax-num { width: 27px; text-align: center; padding: 1px 0; font: inherit; color: inherit; cursor: text; }
     .adult-strong { color: var(--ink); font-weight: 600; }
     .kid-soft, .kid-nonzero { color: var(--muted); font-size: 11pt; }
+    /* 예약 줄 간격 */
+    tr[data-id] .status-btn, tr[data-id] .picker-btn, tr[data-id] input.inline-edit, tr[data-id] .chip { padding-top: 0; padding-bottom: 0; line-height: 1.24; min-height: 22px; }
     .name-wrap { display: flex; align-items: center; gap: 3px; }
     .ch-badge { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; border-radius: 50%; font-size: 10px; flex-shrink: 0; font-weight: 600; cursor: pointer; border: none; }
     .ch-naver { background: var(--green); color: #fff; } .ch-catch { background: var(--orange); color: #fff; } .ch-phone { background: var(--ok); color: #fff; } .ch-direct { background: var(--accent); color: #fff; }
@@ -549,7 +552,7 @@
     </section>
 
     <section id="duckStrip" class="duck-strip">
-      <div class="duck-metrics"><strong>오늘 오리 현황</strong><span>입고: <button type="button" id="duckStockBtn" class="duck-stock-btn">20</button>마리</span><span>주문: <strong id="duckOrdered">0</strong>마리</span><span>남은수량: <strong id="duckRemaining" class="duck-rem-ok">20</strong>마리</span><button type="button" id="naverFillBtn" class="naver-fill-btn hidden"></button><button type="button" id="catchFillBtn" class="catch-fill-btn hidden">캐치테이블 채우기</button></div>
+      <div class="duck-metrics"><strong>오늘 오리 현황</strong><span>입고: <button type="button" id="duckStockBtn" class="duck-stock-btn">20</button>마리</span><span>주문: <strong id="duckOrdered">0</strong>마리</span><span>남은수량: <strong id="duckRemaining" class="duck-rem-ok">20</strong>마리</span></div><div class="duck-metrics fill-btns"><button type="button" id="naverFillBtn" class="naver-fill-btn hidden"></button><button type="button" id="catchFillBtn" class="catch-fill-btn hidden">캐치테이블 채우기</button></div>
     </section>
     <div id="fixedTheadWrap" class="fixed-thead-wrap"><table class="sheet" id="fixedHeadTable"></table></div>
   </div>
