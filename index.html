@@ -1408,7 +1408,7 @@ if (sb) {
     const isCatchRecord=(r)=>r.externalSource==="catchtable"&&!r.deletedAt&&r.attendanceStatus!=="cancelled";
     function parseCatchRow(row,page){
       const t=String(row.time).match(/(오전|오후)\s*(\d{1,2}):(\d{2})/),won=String(row.amount||"").match(/([\d,]+)\s*원/),st=String(row.status||"");
-      return{branch:page.branch,date:page.date,time:t?`${pad(Number(t[2])%12+(t[1]==="오후"?12:0))}:${t[3]}`:"",name:catchName(row.name),phone:catchDigits(row.phone),menu:catchMenu(row.menu),ids:(row.ids||[]).map(String),pay:row.pay,
+      return{branch:page.branch,date:page.date,dated:page.dated!==false,time:t?`${pad(Number(t[2])%12+(t[1]==="오후"?12:0))}:${t[3]}`:"",name:catchName(row.name),phone:catchDigits(row.phone),menu:catchMenu(row.menu),ids:(row.ids||[]).map(String),pay:row.pay,
         amount:won?Number(won[1].replace(/,/g,"")):null,status:/환불\s*완료/.test(st)?"refunded":/환불|취소/.test(st)?null:/(결제|입금)\s*완료/.test(st)?"paid":/대기|미결제|미입금|요청/.test(st)?"unpaid":null,cancelled:/취소|노쇼/.test(row.section||"")};
     }
     function matchCatchRows(pages){
@@ -1432,7 +1432,7 @@ if (sb) {
         recs.filter((r)=>rows.some((x)=>x.cancelled&&x.date===r.date&&person(r,x))).forEach((r)=>{res.cancelled.push(r);recs.splice(recs.indexOf(r),1);});
         recs.filter((r)=>!readAll.has(r.date)).forEach((r)=>{res.unread.push(r);recs.splice(recs.indexOf(r),1);});
         const movable=recs.filter((r)=>(r.attendanceStatus||"confirmed")!=="confirmed");movable.forEach((r)=>recs.splice(recs.indexOf(r),1));
-        single((r,x)=>r.date!==x.date&&sameMenu(r,x));
+        single((r,x)=>x.dated&&r.date!==x.date&&sameMenu(r,x));
         recs.forEach((r)=>(open.some((x)=>person(r,x))?res.unsure:res.lost).push(r));
         open.forEach((x)=>{if(state.reservations.some((r)=>r.branch===branch&&!r.deletedAt&&x.phone&&catchDigits(r.phone)===x.phone&&r.date===x.date))res.other++;else res.missing++;});
       });
@@ -1441,7 +1441,7 @@ if (sb) {
     function applyCatchPages(pages){
       const m=matchCatchRows(pages),out={...m,read:pages.reduce((n,p)=>n+p.rows.length,0),matched:m.pairs.length,moved:[],pay:0,deposit:0,payUnknown:0},branches=new Map(),label=(d,t)=>`${Number(d.slice(5,7))}/${Number(d.slice(8))} ${t}`;
       m.pairs.forEach(([rec,x])=>{
-        let changed=false;
+        let changed=false;if(!x.dated)x={...x,date:rec.date};
         if(rec.date!==x.date||rec.time!==x.time){const text=`${rec.name} ${label(rec.date,rec.time)} → ${label(x.date,x.time)}`;out.moved.push(text);recordHistory("예약","수정",`캐치테이블 기준 일시 변경: ${text}`,rec.branch);rec.date=x.date;rec.time=x.time;changed=true;}
         if(x.pay===null)out.payUnknown++;
         else if(x.pay!==Boolean(rec.customFields?._catch?.pay)){rec.customFields={...(rec.customFields||{}),_catch:{...(rec.customFields?._catch||{}),pay:x.pay}};if(x.pay)out.pay++;changed=true;}
@@ -1661,7 +1661,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     qMemoEl.addEventListener("input",()=>autoResize(qMemoEl,32));
     {
       const box=document.getElementById("catchFillBackdrop"),out=document.getElementById("catchFillResult"),sampleBtn=document.getElementById("catchFillSample");
-      const ERRORS={login:"캐치테이블 로그인이 필요합니다. 열린 화면에서 로그인한 뒤 다시 눌러주세요.",store:"캐치테이블에서 지점 이름을 찾지 못했습니다. 아래 '화면 구조 저장' 파일을 보내주세요.",busy:"이미 읽는 중입니다. 잠시만 기다려 주세요.",reload:"대시보드를 새로고침(Ctrl+F5)한 뒤 다시 눌러주세요.",closed:"캐치테이블 화면이 닫혀 중단했습니다. 다시 눌러주세요.",timeout:"응답이 없습니다. 대시보드를 새로고침한 뒤 다시 눌러주세요."};
+      const ERRORS={login:"캐치테이블 로그인이 필요합니다. 열린 화면에서 로그인한 뒤 다시 눌러주세요.",layout:"캐치테이블 화면에서 예약 표를 읽지 못해 중단했습니다. 아래 '화면 구조 저장' 파일과 이 글을 보내주세요.",store:"캐치테이블에서 지점 이름을 찾지 못했습니다. 아래 '화면 구조 저장' 파일을 보내주세요.",busy:"이미 읽는 중입니다. 잠시만 기다려 주세요.",reload:"대시보드를 새로고침(Ctrl+F5)한 뒤 다시 눌러주세요.",closed:"캐치테이블 화면이 닫혀 중단했습니다. 다시 눌러주세요.",timeout:"응답이 없습니다. 대시보드를 새로고침한 뒤 다시 눌러주세요."};
       let running=false,samples=[],seq=0;
       const ask=(plan)=>new Promise((done)=>{
         const id=++seq,stop=(r)=>{clearTimeout(timer);window.removeEventListener("message",on);done(r||{error:"failed"});};
@@ -1693,12 +1693,13 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         }
         failed.forEach((_,b)=>lines.push(`${b}: 지점을 바꾸지 못했습니다. 캐치테이블에서 이 지점을 고른 뒤 다시 눌러주세요.`));
         if(error)lines.push(ERRORS[error]||"캐치테이블 목록을 읽지 못했습니다. 다시 눌러주세요.");
+        const why=pages.filter((p)=>p.why).slice(0,2).map((p)=>`(확인용) ${p.date?.slice(5)} ${p.why}`);lines.push(...why);
         return lines.filter(Boolean).join("\n");
       }
       document.getElementById("catchFillBtn").addEventListener("click",async()=>{
         if(isViewer())return;box.classList.remove("hidden");if(running)return;
         sampleBtn.classList.add("hidden");
-        if(!document.documentElement.dataset.catchHelper){out.textContent="크롬 확장 프로그램 '채우기 도우미' 1.3이 필요합니다. 새 버전으로 바꾼 뒤 대시보드를 새로고침(Ctrl+F5)해 주세요.";return;}
+        if(!(Number(document.documentElement.dataset.catchHelper)>=1.4)){out.textContent="크롬 확장 프로그램 '채우기 도우미' 1.4가 필요합니다. 새 버전으로 바꾼 뒤 대시보드를 새로고침(Ctrl+F5)해 주세요.";return;}
         running=true;out.textContent="캐치테이블 목록을 읽는 중입니다. 1~2분 걸릴 수 있습니다.\n이 창을 닫고 대시보드에서 다른 일을 하셔도 됩니다. 캐치테이블 화면은 잠시 만지지 말아 주세요.";
         let text;try{text=await run();}catch(e){console.error(e);text="채우지 못했습니다. 다시 눌러주세요.";}
         running=false;out.textContent=text;samples=[...new Set(samples)].slice(0,12);sampleBtn.classList.toggle("hidden",!samples.length);

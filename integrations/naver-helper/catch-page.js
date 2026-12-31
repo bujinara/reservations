@@ -19,12 +19,15 @@ window.__yk ||= (() => {
   const WORDS = ["방문", "시간", "상태", "고객명", "전화번호", "메뉴", "예약금", "결제", "금액", "완료", "취소", "노쇼", "오전", "오후", "전체", "연경", "본관", "신관", "연희점", "pay"];
   const hide = (v) => v.split(new RegExp(`(${WORDS.join("|")})`)).map((s) => (WORDS.includes(s) ? s : s.replace(/\d/g, "0").replace(/[A-Za-z가-힣ㄱ-ㅎ]/g, "가"))).join("");
   const outline = (el) => {
-    const copy = el.cloneNode(true);
+    const copy = el.cloneNode(true), inputs = [...el.querySelectorAll("input")].map((i) => i.value);
+    copy.querySelectorAll("input").forEach((i, n) => i.setAttribute("value", inputs[n]));
+    copy.querySelectorAll("script,style,noscript,link").forEach((n) => n.remove());
+    copy.querySelectorAll("path").forEach((n) => n.setAttribute("d", ""));
     for (const n of [copy, ...copy.querySelectorAll("*")]) {
       for (const a of [...n.attributes]) if (a.name === "src" || a.name === "href") n.setAttribute(a.name, a.value.split("?")[0].slice(0, 160).replace(/\d{4,}/g, "0000")); else if (!["class", "style", "d", "fill", "viewBox", "width", "height"].includes(a.name)) n.setAttribute(a.name, hide(a.value));
       for (const t of n.childNodes) if (t.nodeType === 3) t.data = hide(t.data); else if (t.nodeType === 8) t.data = "";
     }
-    return copy.outerHTML.slice(0, 9000);
+    return copy.outerHTML.slice(0, 60000);
   };
 
   async function branch(want) {
@@ -79,6 +82,12 @@ window.__yk ||= (() => {
     return /(^|[^a-z])(catch)?[-_]?pay([^a-z]|$)/i.test(label) ? true : null;
   }
 
+  // 화면에 적힌 날짜들. 글자뿐 아니라 입력칸에 들어 있는 날짜도 본다.
+  function shownDates() {
+    const values = [...smallest(/(^|\D)(20)?\d{2}[.\-/] ?\d{1,2}[.\-/] ?\d{1,2}(\D|$)/).map(text), ...[...document.querySelectorAll("input,button")].filter((i) => box(i).width).flatMap((i) => [i.value, i.getAttribute("aria-label")])];
+    return values.map((v) => String(v || "").match(/(?:^|\D)(?:20)?(\d{2})[.\-/] ?(\d{1,2})[.\-/] ?(\d{1,2})(?:\D|$)/)).filter(Boolean).map((m) => `20${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
+  }
+
   const HEAD = { time: "방문 시간", name: "고객명", phone: "전화번호", menu: "메뉴", status: "예약금 상태", amount: "결제 금액" };
   const KNOWN = /^(방문 ?시간|상태|고객명|자동결제|전화번호|인원|테이블|메뉴|요청사항|예약금 ?상태|결제 ?금액)/;
   const SECTION = /^(대기|신청 ?중|예약|착석|완료|취소 및 노쇼|취소|노쇼) ?\d+ ?팀/;
@@ -106,19 +115,23 @@ window.__yk ||= (() => {
         ids: whole ? [...new Set([row, ...row.querySelectorAll("*")].flatMap((n) => [...n.attributes].filter((a) => /^(href|id|data-|value|key)/.test(a.name)).flatMap((a) => a.value.match(/\d{6,}/g) || [])))].slice(0, 20) : [],
       });
     }
-    return { rows, cols: heads[0]?.cells.map((c) => c.title.replace(/\s/g, "")) || [] };
+    return { rows, times: times.length, cols: heads[0]?.cells.map((c) => c.title.replace(/\s/g, "")) || [] };
   }
 
   async function day(want) {
     const start = Date.now(), seen = new Map();
-    let total = null, cols = [], dates = null, calm = 0, zeroAt = 0;
+    let total = null, cols = [], dates = null, dated = false, timeCount = 0, calm = 0, zeroAt = 0;
     while (Date.now() - start < 20000) {
       if (isLogin()) return { error: "login" };
-      const label = smallest(/^\d{2}\.\d{2}\.\d{2} ?\([일월화수목금토]\)$/)[0], n = smallest(/전체 ?[\d,]+ ?팀/)[0];
-      dates = label ? "20" + text(label).slice(0, 8).replace(/\./g, "-") : null;
+      const shown = shownDates(), n = smallest(/전체 ?[\d,]+ ?팀/)[0];
+      dated = shown.includes(want);
+      // 날짜 글자를 못 찾으면 주소의 날짜를 따르되, 확실하지 않다고 표시해 예약일을 옮기는 데는 쓰지 않는다.
+      dates = dated || (!shown.length && location.search.includes(want.replace(/-/g, ""))) ? want : shown[0] || null;
       total = n ? Number(text(n).match(/전체 ?([\d,]+)/)[1].replace(/,/g, "")) : null;
-      if (dates === want && total !== null) {
+      if (total === null) { const parts = smallest(SECTION); if (parts.length) total = parts.reduce((a, el) => a + Number(text(el).match(/(\d+) ?팀/)[1]), 0); }
+      if (dates === want) {
         const snap = snapshot(), nth = {}, before = seen.size;
+        timeCount = Math.max(timeCount, snap.times);
         if (snap.cols.length) cols = snap.cols;
         for (const r of snap.rows) {
           const key = [r.time, r.phone, r.name, r.menu, r.section].join("|"); nth[key] = (nth[key] || 0) + 1;
@@ -127,6 +140,7 @@ window.__yk ||= (() => {
         }
         calm = seen.size === before ? calm + 1 : 0;
         if (total > 0 && seen.size >= total && calm >= 2) break;
+        if (total === null && seen.size && calm >= 12) break;
         // 처음에 잠깐 0팀으로 보일 수 있어 조금 기다렸다가 빈 날로 본다.
         if (total === 0) { zeroAt ||= Date.now(); if (Date.now() - zeroAt > 2500) break; } else zeroAt = 0;
         if (total > seen.size && calm >= 3) {
@@ -141,13 +155,14 @@ window.__yk ||= (() => {
       }
       await wait(300);
     }
-    const s = switcher(), list = [...seen.values()], complete = dates === want && total !== null && list.length >= total;
+    const s = switcher(), list = [...seen.values()], complete = dates === want && (total === null ? list.length > 0 : list.length >= total);
     const odd = !complete || list.some((r) => r.pay === null || !r.name || !r.phone);
     const pick = [list.find((r) => r.pay === null), list.find((r) => r.icons.length > 1), list.find((r) => !r.name || !r.phone)].filter(Boolean);
     return {
-      branch: s ? branchOf(text(s)) : null, date: dates, total, complete, cols,
+      branch: s ? branchOf(text(s)) : null, date: dates, dated, total, complete, cols,
+      why: complete ? "" : `지점 ${s ? "O" : "X"} · 날짜 ${dated ? "O" : shownDates().slice(0, 2).join(",") || "X"} · 팀 수 ${total ?? "X"} · 표 제목 ${cols.length} · 시간 ${timeCount} · 읽은 줄 ${list.length} · 안쪽 화면 ${document.querySelectorAll("iframe").length}`,
       rows: list.map(({ el, icons, ...r }) => r),
-      samples: odd ? [...new Set(pick.length ? pick.map((r) => outline(r.el)) : [outline(document.querySelector("main,#root,#__next") || document.body)])] : [],
+      samples: odd ? [...new Set(pick.length ? pick.map((r) => outline(r.el)) : [outline(document.body)])] : [],
     };
   }
   return { branch, day };
