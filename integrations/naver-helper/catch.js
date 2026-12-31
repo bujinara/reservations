@@ -3,7 +3,7 @@ const CATCH = "https://manager.catchtable.co.kr/";
 const CATCH_TABS = 3;
 const ymd = (date) => date.replace(/-/g, "");
 
-async function readCatch(home, plan) {
+async function readCatch(home, plan, quiet) {
   const jobs = plan.filter((p) => p.dates?.length), failed = [], tabs = [];
   if (!jobs.length) return { failed };
   // 한 장 읽을 때마다 대시보드로 보내, 중간에 멈춰도 읽은 만큼은 남게 한다.
@@ -16,7 +16,7 @@ async function readCatch(home, plan) {
   const pick = async (id, branch) => inCatch(id, catchBranch, [branch]);
   try {
     const now = await pick(main, null);
-    if (now.error) { keep = now.error === "login"; return { error: now.error, failed }; }
+    if (now.error) { keep = !quiet && now.error === "login"; return { error: now.error, failed }; }
     current = origin = now.branch;
     if (!origin) return { error: "store", failed, samples: now.samples };
     // 지금 골라져 있는 지점부터 읽어 매장을 바꾸는 횟수를 줄인다.
@@ -50,7 +50,7 @@ async function readCatch(home, plan) {
       const ids = [main, ...tabs.filter((id) => id !== main)];
       await Promise.all(Array.from({ length: Math.min(CATCH_TABS, queue.length) }, async (_, i) => work(ids[i] ?? (await open(job.dates[i])))));
       if (queue.length && !error) await work(main);
-      if (error) { keep = error === "login"; return { error, failed }; }
+      if (error) { keep = !quiet && error === "login"; return { error, failed }; }
     }
     return { failed };
   } finally {

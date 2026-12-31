@@ -18,15 +18,14 @@
       --topbar-ink: #ffffff; --topbar-sub: rgba(255, 255, 255, 0.74);
     }
     body[data-branch="인천 본관"] { --topbar-bg: rgba(185, 28, 28, 0.90); --topbar-border: rgba(127, 29, 29, 0.65); --topbar-ink: #ffffff; --topbar-sub: rgba(255, 255, 255, 0.74); }
-    body[data-branch="인천 신관"] { --topbar-bg: rgba(234, 179, 8, 0.92); --topbar-border: rgba(161, 98, 7, 0.65); --topbar-ink: #1d1d1f; --topbar-sub: rgba(29, 29, 31, 0.62); }
+    body[data-branch="인천 신관"] { --topbar-pill: rgba(29, 29, 31, 0.13); --topbar-bg: rgba(234, 179, 8, 0.92); --topbar-border: rgba(161, 98, 7, 0.65); --topbar-ink: #1d1d1f; --topbar-sub: rgba(29, 29, 31, 0.62); }
     body[data-branch="서울 연희점"] { --topbar-bg: rgba(0, 113, 227, 0.90); --topbar-border: rgba(0, 64, 150, 0.65); --topbar-ink: #ffffff; --topbar-sub: rgba(255, 255, 255, 0.74); }
 
     body.trash-view-active { --bg: #f6e3e6; }
     body.trash-view-active .sticky-top-shell { background: rgba(246, 227, 230, 0.94); }
     body.trash-view-active .topbar { box-shadow: inset 0 -3px 0 #d70015; }
     body.branch-menu-open #noticeTicker { display: none !important; }
-    body.channel-filter-active #quickBar,
-    body.channel-filter-active #duckStrip { display: none !important; }
+    body.channel-filter-active #quickBar { display: none !important; }
     body:not([data-view="dashboard"]) #colConfigBtn,
     body:not([data-view="dashboard"]) .top-gear-divider { display: none !important; }
 
@@ -40,7 +39,7 @@
     button, input, select, textarea { font-family: inherit; font-size: var(--body-pt); }
     .nav-tab.active, .period-tab.active, .room-opt.selected, .pay-opt.selected, table.sheet th, tr.date-divider.is-today .today-date-text, .duck-strip strong, .duck-rem-ok, .duck-rem-low, .duck-rem-zero, .order-recent-strong { font-weight: 700; }
 
-    body.viewer-mode .channel-filters, body.viewer-mode #searchInput, body.viewer-mode .top-msg-actions, body.viewer-mode #simCallBtn, body.viewer-mode #simCallSep, body.viewer-mode #userManageBtn, body.viewer-mode #historyNavBtn, body.viewer-mode #creditManageBtn, body.viewer-mode #creditManageSep, body.viewer-mode .nav-tab[data-view="summary"], body.viewer-mode .nav-tab[data-view="crm"], body.viewer-mode .nav-tab[data-view="credits"], body.viewer-mode .nav-sep-extra, body.viewer-mode #quickBar, body.viewer-mode #toggleDeletedBtn, body.viewer-mode #memoBtn, body.viewer-mode #noticeBtn, body.viewer-mode #noticeTicker, body.viewer-mode .divider { display: none !important; }
+    body.viewer-mode .channel-filters, body.viewer-mode #searchInput, body.viewer-mode .top-msg-actions, body.viewer-mode #userManageBtn, body.viewer-mode #historyNavBtn, body.viewer-mode #creditManageBtn, body.viewer-mode #creditManageSep, body.viewer-mode .nav-tab[data-view="summary"], body.viewer-mode .nav-tab[data-view="crm"], body.viewer-mode .nav-tab[data-view="credits"], body.viewer-mode .nav-sep-extra, body.viewer-mode #quickBar, body.viewer-mode #toggleDeletedBtn, body.viewer-mode #memoBtn, body.viewer-mode #noticeBtn, body.viewer-mode #noticeTicker, body.viewer-mode .divider { display: none !important; }
 
     html, body { overscroll-behavior-y: contain; }
     .range-btn { display: block; width: calc(100% - 20px); margin: 6px 10px; padding: 8px; border: 1px dashed var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.7); color: var(--muted); font-size: 10.5pt; cursor: pointer; }
@@ -70,8 +69,8 @@
     .acct-add-box input, .acct-add-box select { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 7px; padding: 4px 5px; font-size: 10.5pt; background: #fff; }
 
     .sticky-top-shell { position: sticky; top: 0; z-index: 60; background: rgba(242, 242, 247, 0.90); backdrop-filter: blur(18px) saturate(160%); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.09); }
-    .topbar { background: var(--topbar-bg); border-bottom: 1px solid var(--topbar-border); padding: 7px 14px; min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; transition: background-color 0.25s ease, border-color 0.25s ease; color: var(--topbar-ink); backdrop-filter: blur(20px) saturate(160%); overflow-x: clip; }
-    .left-cluster { display: flex; align-items: center; gap: 6px; flex: 1 1 380px; min-height: 32px; max-height: 36px; overflow: hidden; }
+    .topbar { background: var(--topbar-bg); border-bottom: 1px solid var(--topbar-border); background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 48%, rgba(0, 0, 0, 0.09) 100%); padding: 5px 14px; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; transition: background-color 0.25s ease, border-color 0.25s ease; color: var(--topbar-ink); backdrop-filter: blur(20px) saturate(160%); overflow-x: clip; }
+    .left-cluster { display: flex; align-items: center; gap: 6px; flex: 1 1 285px; min-width: 285px; min-height: 32px; max-height: 36px; overflow: hidden; }
     .branch-menu-wrap, .nav-tabs { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }
     .hamburger-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(0, 0, 0, 0.16); color: var(--topbar-ink); cursor: pointer; flex-shrink: 0; transition: transform 0.2s ease, background-color 0.2s ease; }
     .hamburger-btn.open { transform: rotate(90deg); background: rgba(0, 0, 0, 0.30); }
@@ -117,10 +116,10 @@
     .top-dot { opacity: 0.55; user-select: none; font-size: 10pt; }
     .nav-divider { width: 1px; height: 16px; background: var(--topbar-sub); margin: 0 4px; flex-shrink: 0; opacity: 0.7; }
     .top-gear-divider { width: 1px; height: 16px; background: var(--topbar-sub); margin: 0 3px; flex-shrink: 0; opacity: 0.75; }
-    .nav-tabs { gap: 6px; }
-    .nav-tab { border: none; background: transparent; color: var(--topbar-sub); padding: 3px 1px; cursor: pointer; white-space: nowrap; font-size: 10pt; border-bottom: 1.5px solid transparent; display: inline-flex; align-items: center; }
+    .nav-tabs { gap: 3px; } .top-dot { display: none; } #creditManageBtn { margin-left: 5px; }
+    .nav-tab { border: none; background: transparent; color: var(--topbar-sub); padding: 5px 9px; border-radius: 7px; cursor: pointer; white-space: nowrap; font-size: 10pt; line-height: 1; display: inline-flex; align-items: center; transition: background-color 0.15s ease; }
     .nav-tab:hover, .nav-tab.active { color: var(--topbar-ink); }
-    .nav-tab.active { border-bottom-color: var(--topbar-ink); }
+    .nav-tab.active { background: var(--topbar-pill, rgba(255, 255, 255, 0.2)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
     .top-text-btn { border: none; background: transparent; color: var(--topbar-ink); padding: 3px 1px; cursor: pointer; white-space: nowrap; flex-shrink: 0; font-size: 10pt; display: inline-flex; align-items: center; gap: 4px; line-height: 1; }
     .top-text-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
     .account-inline { display: inline-flex; align-items: center; gap: 4px; line-height: 1; }
@@ -142,7 +141,7 @@
     .top-lock-btn:hover { background: rgba(0, 0, 0, 0.32); }
     .divider { width: 1px; height: 20px; background: var(--topbar-sub); margin: 0 2px; flex-shrink: 0; }
 
-    .center-cluster { flex: 1 1 300px; display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 7px; min-width: 0; }
+    .center-cluster { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 7px; min-width: 0; }
     .channel-filters { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; flex-shrink: 0; }
     .pill { border: 1px solid var(--topbar-sub); background: rgba(255, 255, 255, 0.16); color: var(--topbar-ink); padding: 0 9px; border-radius: 999px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 44px; height: 28px; line-height: 1; font-size: 10pt; font-weight: 600; flex-shrink: 0; transition: transform 0.18s ease, box-shadow 0.2s ease; }
     .pill.pill-icon { width: 28px; min-width: 28px; padding: 0; }
@@ -153,7 +152,7 @@
     .pill.active[data-channel="전화"] { background: #147d33; color: #fff; border-color: #fff; }
     .pill.active[data-channel="직접기입"] { background: #0071e3; color: #fff; border-color: #fff; }
     .pill.pulse-hit { transform: scale(1.12); }
-    .search-input { width: 190px; max-width: 220px; padding: 4px 10px; border: 1px solid rgba(0, 0, 0, 0.14); border-radius: 999px; background: rgba(255, 255, 255, 0.95); color: var(--ink); text-align: center; flex-shrink: 1; }
+    .search-input { width: 176px; max-width: 220px; padding: 4px 10px; border: 1px solid rgba(0, 0, 0, 0.14); border-radius: 999px; background: rgba(255, 255, 255, 0.95); color: var(--ink); text-align: center; flex-shrink: 1; }
 
     .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 3px 9px; border-radius: 8px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
     .btn:hover { background: #f5f5f7; }
@@ -166,11 +165,12 @@
     .btn-confirm { background: var(--ok); color: #fff; border-color: var(--ok); padding: 2px 7px; line-height: 1.2; font-size: 11pt; }
     .btn-clear { background: #e5e5ea; color: #1d1d1f; border-color: #c7c7cc; padding: 2px 6px; line-height: 1.2; font-size: 11pt; }
 
-    .quick-row { margin: 7px 10px 6px; background: #eaf8ef; border: 1px solid rgba(20, 125, 51, 0.35); border-left: 4px solid var(--green); border-radius: 12px; padding: 6px 9px; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05); transition: background-color 0.2s ease, border-color 0.2s ease; }
+    .quick-row { margin: 6px 10px 0; background: linear-gradient(180deg, #ffffff 0%, #eef8f1 100%); border: 1px solid rgba(20, 125, 51, 0.24); border-left: 3px solid var(--green); border-radius: 12px; padding: 5px 8px; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.05); transition: background-color 0.2s ease, border-color 0.2s ease; }
     .quick-row.ringing { border-color: #5e5ce6; border-left-color: #5e5ce6; background: #f2f0ff; }
-    .quick-row.direct-mode { border-color: rgba(0, 113, 227, 0.42); border-left-color: var(--accent); background: #eaf3ff; }
+    .quick-row.direct-mode { border-color: rgba(0, 113, 227, 0.28); border-left-color: var(--accent); background: linear-gradient(180deg, #ffffff 0%, #ecf4ff 100%); }
     .mode-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; border: none; cursor: pointer; flex-shrink: 0; }
-    .mode-phone { background: var(--green); color: #fff; } .mode-pen { background: var(--accent); color: #fff; }
+    .mode-phone { background: linear-gradient(180deg, #2f9d4e, #147d33); color: #fff; } .mode-pen { background: linear-gradient(180deg, #2b8cf0, #0068d1); color: #fff; }
+    #qAddBtn { background: linear-gradient(180deg, #2b8cf0, #0068d1); border-color: #0062c4; font-weight: 600; padding: 4px 13px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 3px rgba(0, 80, 170, 0.3); }
     .cal-toggle-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 4px 8px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
     .cal-toggle-btn:hover, .cal-toggle-btn.open { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
     .quick-row input, .quick-row select, .quick-row textarea { border: 1px solid var(--line); border-radius: 7px; padding: 4px 6px; background: #fff; flex-shrink: 0; }
@@ -181,7 +181,7 @@
     .q-dep-in { width: 82px; border: none !important; background: transparent !important; text-align: right; padding: 2px !important; }
     .q-pax-group { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 7px; padding: 2px 4px; background: #fff; flex-shrink: 0; }
     .q-pax-group span { color: var(--muted); }
-    .q-pax-num { width: 46px; border: none !important; background: transparent !important; text-align: center; padding: 2px !important; appearance: textfield; -moz-appearance: textfield; }
+    .q-pax-num { width: 34px; border: none !important; background: transparent !important; text-align: center; padding: 2px !important; appearance: textfield; -moz-appearance: textfield; }
     .q-pax-num::-webkit-inner-spin-button, .q-pax-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     .q-name-wrap { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .q-name { width: 92px; } .q-phone { width: 152px; }
@@ -192,15 +192,16 @@
     .eraser-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 32px; border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 8px; cursor: pointer; flex-shrink: 0; }
     .eraser-btn:hover { background: #fff1f2; color: var(--err); border-color: rgba(215, 0, 21, 0.35); }
 
-    .duck-strip { margin: 0 10px 6px; background: #1c1c1e; color: #f5f5f7; border-radius: 10px; padding: 5px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10); }
-    .duck-metrics { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
-    .duck-strip .fill-btns { margin-left: auto; gap: 6px 8px; }
-    .duck-stock-btn { min-width: 54px; border: 1px solid rgba(255, 255, 255, 0.25); background: #2c2c2e; color: #fff; border-radius: 6px; padding: 1px 7px; text-align: right; cursor: pointer; }
-    .duck-rem-ok { color: #30d158; } .duck-rem-low { color: #ffd60a; } .duck-rem-zero { color: #ff453a; }
+    .duck-strip { display: inline-flex; align-items: center; gap: 9px; height: 28px; padding: 0 11px; border-radius: 999px; background: linear-gradient(180deg, #3a3a3d 0%, #1c1c1e 100%); color: rgba(255, 255, 255, 0.72); font-size: 10pt; white-space: nowrap; flex-shrink: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 3px rgba(0, 0, 0, 0.25); }
+    .duck-strip > span { display: inline-flex; align-items: center; gap: 4px; } .duck-strip strong { font-size: 11pt; color: #fff; }
+    .duck-strip .duck-rem-ok { color: #30d158; } .duck-strip .duck-rem-low { color: #ffd60a; } .duck-strip .duck-rem-zero { color: #ff6961; }
+    .fill-btns { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; padding-left: 7px; border-left: 1px solid var(--line); }
+    .duck-stock-btn { min-width: 30px; height: 20px; border: 1px solid rgba(255, 255, 255, 0.26); background: rgba(255, 255, 255, 0.12); color: #fff; border-radius: 6px; padding: 0 6px; font-size: 11pt; line-height: 1; font-weight: 700; text-align: center; cursor: pointer; }
 
-    .fixed-thead-wrap { margin: 0 10px; overflow-x: hidden; scrollbar-gutter: stable; background: #e5e5ea; border: 1px solid var(--line); border-bottom: 1.5px solid rgba(60, 60, 67, 0.35); border-radius: 10px 10px 0 0; }
+
+    .fixed-thead-wrap { margin: 6px 10px 0; overflow-x: hidden; background: #e5e5ea; border-bottom: 1.5px solid rgba(60, 60, 67, 0.35); border-radius: 10px 10px 0 0; } #fixedHeadTable th { border-top: 1px solid var(--line); } #fixedHeadTable th:first-child { border-left: 1px solid var(--line); border-top-left-radius: 10px; } #fixedHeadTable th:last-child { border-right: 1px solid var(--line); border-top-right-radius: 10px; }
     .main { padding: 6px 10px 44px; }
-    .sheet-scroll { overflow-x: auto; scrollbar-gutter: stable; -webkit-overflow-scrolling: touch; }
+    .sheet-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table.sheet { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; min-width: 1260px; }
     table.sheet th { background: #e5e5ea; color: var(--muted); border-right: 1px solid var(--line-soft); padding: 5px 3px; text-align: center; white-space: nowrap; font-size: 11.5pt; }
     table.sheet td { border-bottom: 1px solid var(--line-soft); border-right: 1px solid var(--line-soft); padding: 2px 4px; vertical-align: middle; word-break: break-word; background: var(--card); }
@@ -269,8 +270,10 @@
     tr.dinner-divider td { padding: 0; height: 0; background: transparent !important; border-top: 1.5px dashed var(--line); border-bottom: none; border-left: none !important; border-right: none !important; }
     tr.has-indicator td:first-child { box-shadow: inset 4px 0 0 var(--row-indicator, transparent); }
     tr.visited-row td { background: #e5e5ea !important; color: #6e6e73; border-bottom-color: var(--line-soft); }
-    tr.visited-row td:first-child { box-shadow: inset 4px 0 0 #8e8e93; }
-    tr.visited-row .inline-edit, tr.visited-row .picker-btn, tr.visited-row .pax-box label, tr.visited-row .color-btn { color: #6e6e73 !important; background: transparent !important; }
+    tr.visited-row { --state-bar: #3a3a3c; } tr.cancelled-row { --state-bar: var(--orange); } tr.noshow-row { --state-bar: var(--err); }
+    tr:is(.visited-row, .cancelled-row, .noshow-row) td:first-child { box-shadow: inset 4px 0 0 var(--state-bar); } tr:is(.visited-row, .cancelled-row, .noshow-row) td:last-child { box-shadow: inset -4px 0 0 var(--state-bar); }
+    tr[data-id] td:first-child, tr[data-id] td:last-child { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    tr.visited-row .inline-edit, tr.visited-row .picker-btn, tr.visited-row .pax-plus, tr.visited-row .color-btn { color: #6e6e73 !important; background: transparent !important; }
     tr.visited-row .name-input { text-decoration: line-through; }
     tr.cancelled-row td { background: #fff3eb !important; color: var(--orange); }
     tr.cancelled-row .name-input, tr.cancelled-row .deposit-input { text-decoration: line-through; }
@@ -289,11 +292,10 @@
     .inline-edit:focus { outline: none; border-color: var(--accent); background: #fff; }
     .inline-edit[readonly] { cursor: not-allowed; opacity: 0.82; }
     textarea.inline-edit { resize: none; overflow: hidden; display: block; white-space: pre-wrap; line-height: 1.24; min-height: 22px; }
-    .pax-box { display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
-    .pax-box label { display: inline-flex; align-items: baseline; font-size: 12pt; } .pax-box label.kid-soft, .pax-box label.kid-nonzero { font-size: 11pt; }
-    .pax-box .pax-num { width: 27px; text-align: center; padding: 1px 0; font: inherit; color: inherit; cursor: text; }
-    .adult-strong { color: var(--ink); font-weight: 600; }
-    .kid-soft, .kid-nonzero { color: var(--muted); font-size: 11pt; }
+    .pax-box { display: flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; }
+    .pax-box .pax-num { width: 30px; padding: 0 1px; font-size: 12pt; cursor: text; } .pax-box .pax-num[data-f="adults"] { text-align: right; } .pax-box .pax-num[data-f="kids"] { text-align: left; }
+    .pax-plus { color: var(--muted); font-size: 10.5pt; opacity: 0.75; }
+    .adult-strong, .kid-nonzero { color: var(--ink); font-weight: 600; } .kid-soft { color: var(--muted); }
     /* 예약 줄 간격 */
     tr[data-id] .status-btn, tr[data-id] .picker-btn, tr[data-id] input.inline-edit, tr[data-id] .chip { padding-top: 0; padding-bottom: 0; line-height: 1.24; min-height: 22px; }
     .name-wrap { display: flex; align-items: center; gap: 3px; }
@@ -313,8 +315,13 @@
     .duck-step-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
     .duck-step-btn { border: 1px solid var(--line); background: #f9f9fb; border-radius: 7px; padding: 6px 2px; cursor: pointer; }
     .time-popover { display: flex; flex-wrap: wrap; gap: 8px; width: 220px; }
-    .naver-fill-btn { border: 1px solid #03c75a; background: #03c75a; color: #fff; border-radius: 999px; padding: 3px 12px; cursor: pointer; white-space: nowrap; }
-    .catch-fill-btn { border: 1px solid #ff3d00; background: #ff3d00; color: #fff; border-radius: 999px; padding: 3px 12px; cursor: pointer; white-space: nowrap; }
+    .fill-btn { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 27px; padding: 0 10px 0 5px; border: 1px solid; border-radius: 999px; color: #fff; font-size: 9.5pt; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 1px 3px rgba(0, 0, 0, 0.2); transition: filter 0.15s ease, box-shadow 0.15s ease; }
+    .fill-btn * { font-weight: inherit; } .fill-btn:hover { filter: brightness(1.05); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 3px 9px rgba(0, 0, 0, 0.24); } .fill-btn:active { filter: brightness(0.94); }
+    .fill-btn.naver { background: linear-gradient(180deg, #1fcf74 0%, #05a94c 100%); border-color: #04984a; } .fill-btn.catch { background: linear-gradient(180deg, #ff6d3d 0%, #e63a05 100%); border-color: #cf3404; }
+    .fill-ico { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; background: rgba(255, 255, 255, 0.24); font-size: 8pt; }
+    .fill-count { min-width: 16px; padding: 2px 5px; border-radius: 999px; background: #fff; color: #04843f; font-size: 8.5pt; text-align: center; text-shadow: none; }
+    .fill-btn.working .fill-ico { animation: fillPulse 1s ease-in-out infinite alternate; } @keyframes fillPulse { to { background: rgba(255, 255, 255, 0.75); } }
+    .fill-btn.has-note::after { content: ""; position: absolute; top: -3px; right: -1px; width: 9px; height: 9px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 0 2px #fff; }
     .pay-dot { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #ff3d00; color: #fff; font-size: 7.5px; font-weight: 700; letter-spacing: -0.03em; flex-shrink: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     #catchFillResult { white-space: pre-line; line-height: 1.6; margin: 10px 0; min-height: 1.6em; max-height: 50vh; overflow-y: auto; }
     #catchFillBackdrop .login-card, #naverFillBackdrop .login-card { width: min(460px, 94vw); }
@@ -405,14 +412,17 @@
     .hidden { display: none !important; }
     .toast { position: fixed; right: 16px; bottom: 16px; background: var(--today-bar); color: #fff; padding: 9px 14px; border-radius: 10px; z-index: 250; opacity: 0; transform: translateY(8px); transition: all 0.2s; }
     .toast.error { background: var(--err); } .toast.show { opacity: 1; transform: translateY(0); }
+    @media (max-width: 1750px) { .fill-label { display: none; } .fill-btn { padding: 0 6px; } }
+    @media (max-width: 1560px) { .quick-row { gap: 5px; } .q-phone { width: 134px; } #qRoomBtn { width: 76px !important; } .q-menu { width: 116px; } .q-dep-in { width: 68px; } }
+    @media (max-width: 1660px) { .notice-ticker { min-width: 90px; padding: 0 8px; } .notice-ticker-date { display: none; } .topbar { gap: 6px; padding: 5px 10px; } .branch-label-btn { font-size: 15pt; } .duck-order, .divider { display: none; } .duck-strip { gap: 7px; padding: 0 9px; } .nav-tabs { gap: 0; } .nav-tab { padding: 5px 6px; } .search-input { width: 96px; } .channel-filters { gap: 3px; } .left-cluster { flex-basis: 215px; min-width: 215px; gap: 2px; } }
+    @media (max-width: 1440px) { .q-name { width: 80px; } .q-menu { width: 100px; } .quick-row .q-memo { min-width: 96px; } .cal-toggle-btn { padding: 4px 6px; } }
     @media (max-width: 1024px) { .topbar { padding: 6px 10px; gap: 6px 8px; } .branch-label-btn { font-size: 15pt; } .search-input { width: 150px; max-width: 170px; } .panel { padding: 12px; } }
     @media (max-width: 900px) {
       body { font-size: 11.5pt; } button, input, select, textarea { font-size: 11.5pt; }
       .topbar { gap: 6px; padding: 6px 8px; } .branch-label-btn { font-size: 14pt; } .divider { display: none; }
-      .center-cluster { flex: 1 1 100%; justify-content: flex-start; gap: 5px; } .search-input { flex: 1 1 140px; width: auto; max-width: none; text-align: left; }
+      .left-cluster { flex: 1 1 100%; min-width: 0; } .center-cluster { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; justify-content: flex-start; gap: 5px; } .search-input { flex: 1 1 140px; width: auto; max-width: none; text-align: left; }
       .top-right-cluster { margin-left: 0; width: 100%; justify-content: flex-start; gap: 4px 6px; font-size: 9.5pt; }
-      #colConfigBtn, #simCallBtn, #creditManageBtn, #userManageBtn, #historyNavBtn, .nav-tab[data-view="summary"], .nav-tab[data-view="crm"], .nav-tab[data-view="credits"], #quickBar, #noticeTicker { display: none !important; }
-      .duck-strip { margin: 0 8px 5px; padding: 6px 10px; font-size: 11pt; }
+      #colConfigBtn, #creditManageBtn, #userManageBtn, #historyNavBtn, .nav-tab[data-view="summary"], .nav-tab[data-view="crm"], .nav-tab[data-view="credits"], #quickBar, #noticeTicker { display: none !important; }
       .fixed-thead-wrap { margin: 0 8px; border-radius: 8px 8px 0 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
       .main { padding: 4px 8px 36px; } .panel { padding: 10px; border-radius: 12px; } .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 7px; } .stat-val { font-size: 14.5pt; }
       .acct-item { grid-template-columns: 1fr 64px 82px 46px; gap: 4px; } .acct-add-box { grid-template-columns: 1fr 78px; } .day-summary-text { font-size: 10.5pt; }
@@ -489,6 +499,7 @@
           <button type="button" class="pill pill-icon" data-channel="전화" title="전화"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.07 21 3 13.93 3 5a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/></svg></button>
           <button type="button" class="pill pill-icon" data-channel="직접기입" title="수기입력"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>
         </div>
+        <section id="duckStrip" class="duck-strip" title="오늘 오리 현황 · 입고 숫자를 누르면 고칠 수 있습니다"><span class="duck-title">오리</span><span>입고<button type="button" id="duckStockBtn" class="duck-stock-btn">20</button></span><span class="duck-order">주문<strong id="duckOrdered">0</strong></span><span>남음<strong id="duckRemaining" class="duck-rem-ok">20</strong></span></section>
         <input id="searchInput" class="search-input" type="text" placeholder="고객명·태그·연락처·메모 검색" />
         <div class="top-msg-actions">
           <button type="button" id="topKakaoBtn" class="top-msg-btn kakao"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.83 1.88 5.32 4.72 6.74-.16.58-.58 2.1-.66 2.43-.1.41.15.4.32.29.13-.09 2.08-1.41 2.92-1.98.55.08 1.12.12 1.7.12 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg></button>
@@ -499,8 +510,6 @@
       <div class="top-right-cluster">
         <div class="top-util-group">
           <button id="goTodayBtn" class="top-today-btn attention" type="button">오늘</button>
-          <span id="simCallSep" class="top-dot">·</span>
-          <button id="simCallBtn" class="top-text-btn" type="button">수신 시뮬레이션</button>
           <span class="top-dot">·</span>
           <button id="accountBtn" class="top-text-btn" type="button" title="계정 전환"><span id="accountLabel" class="account-inline">로그인</span></button>
           <span id="topLockSep" class="top-dot">·</span>
@@ -538,7 +547,7 @@
       <button id="modeToggleBtn" class="mode-icon-btn mode-phone" type="button"><svg id="iconPhone" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.07 21 3 13.93 3 5a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/></svg><svg id="iconPen" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>
       <button id="qCalBtn" class="cal-toggle-btn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span id="qDateLabel"></span></button>
       <input id="qTimeBtn" class="picker-btn" style="width:76px;" type="text" maxlength="5" autocomplete="off" value="18:30" title="눌러서 고르거나 직접 입력 (예: 1830, 7:20)" />
-      <div class="q-pax-group"><span>성인</span><input id="qAdults" class="q-pax-num" type="number" min="0" value="4" /><span>아동</span><input id="qKids" class="q-pax-num" type="number" min="0" value="0" /></div>
+      <div class="q-pax-group" title="성인 + 아동"><span class="q-field-tag">인원</span><input id="qAdults" class="q-pax-num" type="number" min="0" value="4" /><span>+</span><input id="qKids" class="q-pax-num" type="number" min="0" value="0" /></div>
       <button id="qRoomBtn" class="picker-btn" style="width:94px;flex-shrink:0;" type="button">홀</button>
       <div class="q-labeled-field"><span class="q-field-tag">오리</span><button id="qDuckBtn" class="picker-btn" type="button">0</button></div>
       <input id="qPhone" class="q-phone" type="text" placeholder="010-0000-0000 또는 +82" />
@@ -549,11 +558,9 @@
       <div class="q-labeled-field"><span class="q-field-tag">예약금</span><input id="qDep" class="q-dep-in" type="text" value="0" placeholder="0원" /></div>
       <button id="qAddBtn" class="btn btn-primary" type="button">등록</button>
       <button id="qClearBtn" class="eraser-btn" type="button" title="입력 내용 지우기" aria-label="입력 내용 지우기"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16a2 2 0 0 1 0-2.8l9.2-9.2a2 2 0 0 1 2.8 0l6 6a2 2 0 0 1 0 2.8L13 20"/><path d="M18 13l-6-6"/></svg></button>
+      <div id="fillBtns" class="fill-btns hidden"><button type="button" id="naverFillBtn" class="fill-btn naver"><span class="fill-ico">N</span><span class="fill-label">네이버 채우기</span><b id="naverFillCount" class="fill-count hidden"></b></button><button type="button" id="catchFillBtn" class="fill-btn catch"><span class="fill-ico">C</span><span class="fill-label">캐치테이블 채우기</span></button></div>
     </section>
 
-    <section id="duckStrip" class="duck-strip">
-      <div class="duck-metrics"><strong>오늘 오리 현황</strong><span>입고: <button type="button" id="duckStockBtn" class="duck-stock-btn">20</button>마리</span><span>주문: <strong id="duckOrdered">0</strong>마리</span><span>남은수량: <strong id="duckRemaining" class="duck-rem-ok">20</strong>마리</span></div><div class="duck-metrics fill-btns"><button type="button" id="naverFillBtn" class="naver-fill-btn hidden"></button><button type="button" id="catchFillBtn" class="catch-fill-btn hidden">캐치테이블 채우기</button></div>
-    </section>
     <div id="fixedTheadWrap" class="fixed-thead-wrap"><table class="sheet" id="fixedHeadTable"></table></div>
   </div>
 
@@ -574,7 +581,7 @@
     const sb = (window.supabase && SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("여기에_") && !SUPABASE_ANON_KEY.includes("여기에_"))
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-    const STORAGE_KEY="reservation_crm_dashboard_v2", SESSION_KEY="reservation_crm_session_v1", COL_SCHEMA_VERSION=5, USERS_STORAGE_KEY="reservation_crm_users_v1", PIN_LOCK_KEY="reservation_crm_pin_lock_v1", PIN_MAX_FAILS=5, PIN_LOCK_MS=30*1000;
+    const STORAGE_KEY="reservation_crm_dashboard_v2", SESSION_KEY="reservation_crm_session_v1", COL_SCHEMA_VERSION=6, USERS_STORAGE_KEY="reservation_crm_users_v1", PIN_LOCK_KEY="reservation_crm_pin_lock_v1", PIN_MAX_FAILS=5, PIN_LOCK_MS=30*1000;
     const DEFAULT_USERS=[{id:"admin",name:"관리자",role:"admin",pin:"123401"},{id:"managerA",name:"매니저A",role:"admin",pin:"111101"},{id:"staff1",name:"스태프1",role:"staff",pin:"222201"},{id:"hall",name:"홀직원",role:"staff",pin:"333301"},{id:"viewer1",name:"보기용",role:"viewer",pin:"444401"}];
     let users=[], pinLockTimer=null;
     function loadUsers(){try{const raw=localStorage.getItem(USERS_STORAGE_KEY),p=raw?JSON.parse(raw):null;if(Array.isArray(p)&&p.length)users=p.filter((u)=>u&&u.id&&u.name&&/^\d{6}$/.test(String(u.pin||"")));}catch(e){}if(!users.length){users=DEFAULT_USERS.map((u)=>({...u}));}}
@@ -632,7 +639,7 @@
     const DEFAULT_START_OFFSET=-1, DEFAULT_DAYS_COUNT=8; // 어제 + 오늘부터 7일
     const HOLIDAYS=new Set(["2026-01-01","2026-02-16","2026-02-17","2026-02-18","2026-03-01","2026-05-05","2026-05-24","2026-06-06","2026-08-15","2026-09-24","2026-09-25","2026-10-03","2026-10-09","2026-12-25"]);
     const SWATCHES=[{label:"기본",bar:"",tint:""},{label:"노랑",bar:"#eab308",tint:"#fefce8"},{label:"연두",bar:"#16a34a",tint:"#f0fdf4"},{label:"하늘",bar:"#0284c7",tint:"#f0f9ff"},{label:"분홍",bar:"#db2777",tint:"#fdf2f8"},{label:"보라",bar:"#7c3aed",tint:"#f5f3ff"}];
-    const DEFAULT_COLS=[{key:"day",label:"요일",width:48,visible:true},{key:"time",label:"시간",width:64,visible:true},{key:"pax",label:"인원",width:128,visible:true},{key:"room",label:"좌석/룸",width:86,visible:true},{key:"duck",label:"오리",width:52,visible:true},{key:"name",label:"고객명",width:146,visible:true},{key:"phone",label:"연락처",width:128,visible:true},{key:"menu",label:"주문/메뉴",width:136,visible:true},{key:"memo",label:"메모",width:null,visible:true},{key:"deposit",label:"예약금",width:98,visible:true},{key:"paid",label:"입금확인",width:86,visible:true},{key:"etc",label:"기타",width:98,visible:true},{key:"msg",label:"비고",width:66,visible:true}];
+    const DEFAULT_COLS=[{key:"day",label:"요일",width:48,visible:true},{key:"time",label:"시간",width:64,visible:true},{key:"pax",label:"인원",width:80,visible:true},{key:"room",label:"좌석/룸",width:86,visible:true},{key:"duck",label:"오리",width:52,visible:true},{key:"name",label:"고객명",width:146,visible:true},{key:"phone",label:"연락처",width:128,visible:true},{key:"menu",label:"주문/메뉴",width:136,visible:true},{key:"memo",label:"메모",width:null,visible:true},{key:"deposit",label:"예약금",width:98,visible:true},{key:"paid",label:"입금확인",width:86,visible:true},{key:"etc",label:"기타",width:98,visible:true},{key:"msg",label:"비고",width:66,visible:true}];
 
     let state={view:"dashboard",currentUser:null,currentRole:null,currentUserId:null,showDeleted:false,branchMenuOpen:false,summaryPeriod:"daily",crmAffiliationFilter:"전체",crmVisitMin:0,crmVisitMax:"",crmVisitUnlimited:true,crmCreditMin:0,crmCreditMax:"",crmCreditUnlimited:true,crmSelectedKeys:[],creditSortOrder:"desc",creditTypeFilter:"all",historySearch:"",historyActionFilter:"all",historyTargetFilter:"all",historySortOrder:"desc",sumDate:"",sumWeek:"",sumMonth:"",sumStart:"",sumEnd:"",branch:"인천 본관",channel:"전체",search:"",inputMode:"phone",qDate:"",qTime:"18:30",qRoom:"홀",qDuck:0,startOffset:DEFAULT_START_OFFSET,daysCount:DEFAULT_DAYS_COUNT,hidePast:false,duckStock:{"인천 본관":20,"인천 신관":15,"서울 연희점":15},branchNotes:{"인천 본관":"","인천 신관":"","서울 연희점":""},branchNotices:{"인천 본관":[],"인천 신관":[],"서울 연희점":[]},noticeReadMap:{},auditLogs:[],customerAffiliations:{},customerNotes:{},customerCredits:{},manualCustomers:{},userColumnConfigs:{},colSchemaVersion:COL_SCHEMA_VERSION,reservations:[]};
 
@@ -885,9 +892,6 @@
         document.querySelectorAll(".nav-tab").forEach((b)=>b.classList.toggle("active",b.dataset.view==="dashboard"));
         ["dashboard","summary","crm","credits","history"].forEach((id)=>document.getElementById("view-"+id).classList.toggle("hidden",id!=="dashboard"));
       }
-      const canSim = isOperator();
-document.getElementById("simCallBtn")?.classList.toggle("hidden", !canSim);
-document.getElementById("simCallSep")?.classList.toggle("hidden", !canSim);
       updateNoticeBadge();renderNoticeTicker();
     }
     function openLoginModal(){document.getElementById("loginErr").textContent="";const pinEl=document.getElementById("loginPin");pinEl.value="";document.getElementById("loginCancelBtn").classList.toggle("hidden",!state.currentUser);document.getElementById("loginBackdrop").classList.remove("hidden");if(!updatePinLockUI())setTimeout(()=>pinEl.focus(),40);}
@@ -927,7 +931,7 @@ document.getElementById("simCallSep")?.classList.toggle("hidden", !canSim);
   state.branchNotices = { "인천 본관": [], "인천 신관": [], "서울 연희점": [] };
   state.auditLogs = [];
 }
-    function applySavedPayload(saved){if(!saved||!Array.isArray(saved.reservations))return false;state.reservations=saved.reservations.map((r)=>({...r,attendanceStatus:r.attendanceStatus||(r.visited?"visited":"confirmed"),paymentStatus:r.paymentStatus||(r.paid?"paid":"unpaid"),externalSource:r.externalSource||"manual",externalId:r.externalId||r.id,createdBy:r.createdBy||"매니저A",updatedBy:r.updatedBy||"매니저A",updatedAt:r.updatedAt||new Date().toISOString(),deletedAt:r.deletedAt||null,customFields:r.customFields||{}}));state.customerAffiliations=saved.customerAffiliations||{};state.customerNotes=saved.customerNotes||{};state.customerCredits=saved.customerCredits||{};Object.entries(state.customerCredits).forEach(([k,entry])=>{entry.logs=(entry.logs||[]).map((l,i)=>({...l,id:l.id||`${k}_${i}`,cancelled:Boolean(l.cancelled),editedFields:l.editedFields||{}}));recalculateCreditBalance(k);});state.manualCustomers=saved.manualCustomers||{};state.userColumnConfigs=(saved.colSchemaVersion===COL_SCHEMA_VERSION&&saved.userColumnConfigs)||state.userColumnConfigs;state.duckStock={...state.duckStock,...(saved.duckStock||{})};state.branchNotes={...state.branchNotes,...(saved.branchNotes||{})};state.branchNotices={...state.branchNotices,...(saved.branchNotices||{})};state.noticeReadMap=saved.noticeReadMap||{};state.auditLogs=Array.isArray(saved.auditLogs)?saved.auditLogs:[];if(saved.branch&&state.duckStock[saved.branch]!==undefined)state.branch=saved.branch;if(typeof saved.hidePast==="boolean")state.hidePast=saved.hidePast;return true;}
+    function applySavedPayload(saved){if(!saved||!Array.isArray(saved.reservations))return false;state.reservations=saved.reservations.map((r)=>({...r,attendanceStatus:r.attendanceStatus||(r.visited?"visited":"confirmed"),paymentStatus:r.paymentStatus||(r.paid?"paid":"unpaid"),externalSource:r.externalSource||"manual",externalId:r.externalId||r.id,createdBy:r.createdBy||"매니저A",updatedBy:r.updatedBy||"매니저A",updatedAt:r.updatedAt||new Date().toISOString(),deletedAt:r.deletedAt||null,customFields:r.customFields||{}}));state.customerAffiliations=saved.customerAffiliations||{};state.customerNotes=saved.customerNotes||{};state.customerCredits=saved.customerCredits||{};Object.entries(state.customerCredits).forEach(([k,entry])=>{entry.logs=(entry.logs||[]).map((l,i)=>({...l,id:l.id||`${k}_${i}`,cancelled:Boolean(l.cancelled),editedFields:l.editedFields||{}}));recalculateCreditBalance(k);});state.manualCustomers=saved.manualCustomers||{};if(saved.colSchemaVersion===5)Object.values(saved.userColumnConfigs||{}).forEach((cols)=>Array.isArray(cols)&&cols.forEach((c)=>{if(c.key==="pax"&&c.width===128)c.width=80;}));state.userColumnConfigs=([5,COL_SCHEMA_VERSION].includes(saved.colSchemaVersion)&&saved.userColumnConfigs)||state.userColumnConfigs;state.duckStock={...state.duckStock,...(saved.duckStock||{})};state.branchNotes={...state.branchNotes,...(saved.branchNotes||{})};state.branchNotices={...state.branchNotices,...(saved.branchNotices||{})};state.noticeReadMap=saved.noticeReadMap||{};state.auditLogs=Array.isArray(saved.auditLogs)?saved.auditLogs:[];if(saved.branch&&state.duckStock[saved.branch]!==undefined)state.branch=saved.branch;if(typeof saved.hidePast==="boolean")state.hidePast=saved.hidePast;return true;}
     // Supabase는 한 번에 1,000건까지만 주므로 나눠서 끝까지 불러옴
     async function fetchAll(table,key,sort=(q)=>q){
       const rows=new Map();
@@ -1401,6 +1405,26 @@ if (sb) {
       if(branches.size){branches.forEach((n,b)=>recordHistory("예약","수정",`네이버 목록으로 이름·연락처·쿠폰·방문자 ${n}건 채움`,b));saveState();renderKeepingFocus(renderDashboard);}
       return res;
     }
+    // 매일 정해진 시각에 네이버·캐치테이블을 차례로 채움. 운영자로 로그인한 대시보드가 열려 있을 때만 동작하고,
+    // 그 시각에 PC가 꺼져 있었으면 켠 뒤 가장 최근 시각 한 번만 채움
+    const AUTO_FILL_HOURS=[9,12,17,20],AUTO_FILL_KEY="reservation_crm_auto_fill_v1",autoFillers={};
+    let autoFillRunning=false;
+    const readAutoFill=()=>{try{return JSON.parse(localStorage.getItem(AUTO_FILL_KEY))||{};}catch(e){return{};}};
+    function autoFillNote(){const v=readAutoFill();return v.at?`\n마지막 자동 채우기 ${v.at}${v.failed?` (${v.failed} 실패)`:""}`:"";}
+    async function autoFill(){
+      if(autoFillRunning||!sb||!isOperator()||!(Number(document.documentElement.dataset.catchHelper)>=1.7))return;
+      const now=new Date(),hour=AUTO_FILL_HOURS.filter((h)=>h<=now.getHours()).pop(),slot=hour&&`${dateStrFromOffset(0)} ${pad(hour)}`;
+      if(!slot||(readAutoFill().slot||"")>=slot)return;
+      const save=(v)=>{try{localStorage.setItem(AUTO_FILL_KEY,JSON.stringify(v));}catch(e){}},at=`${now.getMonth()+1}/${now.getDate()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      autoFillRunning=true;save({slot,at}); // 같은 PC에서 창을 여러 개 열어도 한 번만
+      try{
+        await refreshFromServer();
+        const failed=[];
+        for(const [key,label] of [["naver","네이버"],["catch","캐치테이블"]]){const error=await autoFillers[key]();if(error&&error!=="busy")failed.push(label);}
+        save({slot,at,failed:failed.join("·")});syncNaverFillBtn();
+        toast(failed.length?`자동 채우기: ${failed.join("·")}을(를) 채우지 못했습니다. 빨간 점이 있는 버튼을 눌러 확인해 주세요.`:"자동 채우기가 끝났습니다.",Boolean(failed.length));
+      }finally{autoFillRunning=false;}
+    }
     // 캐치테이블 관리자 목록에서 읽은 줄과 대시보드 예약을 맞춤
     const catchDigits=(v)=>normalizePhoneDigits(v).replace(/^82(?=1)/,"0");
     const catchName=(v)=>String(v||"").replace(/\((신규|재방문)\)|님$/g,"").replace(/\s/g,"");
@@ -1455,12 +1479,14 @@ if (sb) {
       if(branches.size){branches.forEach((n,b)=>recordHistory("예약","수정",`캐치테이블 목록으로 ${n}건 업데이트`,b));saveState();renderKeepingFocus(renderDashboard);}
       return out;
     }
-    function syncNaverFillBtn(){const btn=document.getElementById("naverFillBtn"),today=dateStrFromOffset(0),n=state.reservations.filter((r)=>r.branch===state.branch&&r.date>=today&&r.attendanceStatus!=="cancelled"&&needsNaverContact(r)).length;btn.classList.toggle("hidden",isViewer());document.getElementById("catchFillBtn").classList.toggle("hidden",isViewer());btn.textContent=n?`네이버 연락처 없음 ${n}건 · 채우기`:"네이버 연락처 채우기";}
+    function syncNaverFillBtn(){const btn=document.getElementById("naverFillBtn"),today=dateStrFromOffset(0),n=state.reservations.filter((r)=>r.branch===state.branch&&r.date>=today&&r.attendanceStatus!=="cancelled"&&needsNaverContact(r)).length;const count=document.getElementById("naverFillCount");document.getElementById("fillBtns").classList.toggle("hidden",!isOperator());count.textContent=n;count.classList.toggle("hidden",!n);btn.title=(n?`이름·전화번호가 비어 있는 네이버 예약 ${n}건`:"네이버 예약의 이름·전화번호 채우기")+autoFillNote();document.getElementById("catchFillBtn").title="캐치테이블의 pay·예약금·바뀐 날짜와 시간 채우기"+autoFillNote();}
     function syncChannelBanner(){const viewer=isViewer(),active=!viewer&&state.channel!=="전체";document.body.classList.toggle("channel-filter-active",active);const banner=document.getElementById("channelBanner"),txt=document.getElementById("channelBannerText");if(!active){banner.classList.add("hidden");return;}txt.textContent=`${CHANNEL_LABELS[state.channel]||state.channel} 예약 필터 적용 중 · ${state.branch} 경로별 목록만 표시됩니다.`;banner.classList.remove("hidden");}
 
+    // 색상과 지점 이름은 항상 실제로 보고 있는 지점에서 가져옴
+    function syncBranch(){document.body.dataset.branch=state.branch;document.querySelectorAll("#branchTabs .branch-label-btn").forEach((b)=>b.classList.toggle("active",b.dataset.branch===state.branch));}
     function renderDashboard(){keepScroll(drawDashboard);}
     function drawDashboard(){
-      document.body.dataset.branch=state.branch; syncRoleUI(); syncChannelBanner();
+      syncBranch(); syncRoleUI(); syncChannelBanner();
       const viewer=isViewer();
       document.getElementById("toggleDeletedBtn").classList.toggle("active",state.showDeleted);
       document.getElementById("branchTabs").classList.toggle("expanded",state.branchMenuOpen);
@@ -1490,7 +1516,7 @@ if (sb) {
             switch(col.key){
               case"day":return`<td class="center ${redCls}"><button type="button" class="status-btn ${statusCls}" data-cycle-status="${r.id}">${statusLabel}</button></td>`;
               case"time":return`<td class="center"><button type="button" class="picker-btn" data-row-time="${r.id}">${escapeHtml(r.time)}</button></td>`;
-              case"pax":return`<td><div class="pax-box"><label class="adult-strong">성인<input class="inline-edit pax-num" data-f="adults" type="text" inputmode="numeric" maxlength="3" value="${adults}" ${ro} /></label><label class="${kids===0?"kid-soft":"kid-nonzero"}">아동<input class="inline-edit pax-num" data-f="kids" type="text" inputmode="numeric" maxlength="3" value="${kids}" ${ro} /></label></div></td>`;
+              case"pax":return`<td><div class="pax-box" title="성인 ${adults} + 아동 ${kids}"><input class="inline-edit pax-num adult-strong" data-f="adults" aria-label="성인" type="text" inputmode="numeric" maxlength="3" value="${adults}" ${ro} /><span class="pax-plus">+</span><input class="inline-edit pax-num ${kids===0?"kid-soft":"kid-nonzero"}" data-f="kids" aria-label="아동" type="text" inputmode="numeric" maxlength="3" value="${kids}" ${ro} /></div></td>`;
               case"room":return`<td class="center"><button type="button" class="picker-btn" data-row-room="${r.id}">${escapeHtml(r.room)}</button></td>`;
               case"duck":return`<td class="center"><button type="button" class="picker-btn" data-row-duck="${r.id}">${roundDuck(r.duck)}</button></td>`;
               case"name":return`<td><div class="name-wrap">${channelIconHtml(r)}<input class="inline-edit name-input ${nameEmpty?"field-invalid":""}" data-f="name" value="${escapeHtml(nameEmpty?"미입력":r.name)}" ${editableName?"":"readonly"} />${r.customFields?._catch?.pay?`<span class="pay-dot" title="캐치페이 사용 예약">pay</span>`:""}<button type="button" class="visit-dot ${visitColorClass(visits)}" data-customer-id="${r.id}">${visits}</button></div></td>`;
@@ -1535,7 +1561,7 @@ if (sb) {
     function escapeCsvCell(v){const s=String(v??"");return/[",\n\r]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;}
     function exportSummaryCsv(){const data=getSummaryRowsData(),h=["일자","네이버","캐치테이블","전화","수기입력","총 건수","총 인원","완료","취소","노쇼","오리","총 예약금","충전금","사용금"],lines=[h.map(escapeCsvCell).join(",")];data.dailyItems.forEach((r)=>lines.push([`${relativeDayPrefix(r.dStr)}${formatKoreanFullDate(r.dStr)}`,r.nCnt,r.cCnt,r.tCnt,r.dCnt,r.cnt,r.dPax,r.vCnt,r.cnlCnt,r.nsCnt,r.dDuck,r.dDep,r.dCharged,r.dUsed].map(escapeCsvCell).join(",")));const blob=new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`통계_${state.branch}.csv`;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);}
     function renderSummary(){keepScroll(drawSummary);}
-    function drawSummary(){syncRoleUI();document.body.dataset.branch=state.branch;document.getElementById("summaryBranch").textContent=state.branch;syncSummaryPickerVisibility();const data=getSummaryRowsData();document.getElementById("summaryRangeText").textContent=data.label;document.getElementById("statsGrid").innerHTML=`<div class="stat-card"><div class="stat-label">총 예약건수</div><div class="stat-val">${data.totalCount}건</div></div><div class="stat-card"><div class="stat-label">총 예약인원수</div><div class="stat-val">${data.totalPax}명</div></div><div class="stat-card"><div class="stat-label">완료</div><div class="stat-val">${data.visitedTotal}건</div></div><div class="stat-card"><div class="stat-label">취소</div><div class="stat-val" style="color:var(--orange);">${data.cancelledTotal}건</div></div><div class="stat-card"><div class="stat-label">노쇼</div><div class="stat-val" style="color:var(--err);">${data.noshowTotal}건</div></div><div class="stat-card"><div class="stat-label">총 예약금</div><div class="stat-val">${fmtMoney(data.totalDeposit)}원</div></div><div class="stat-card"><div class="stat-label">충전금</div><div class="stat-val" style="color:var(--ok);">+${fmtMoney(data.creditChargedTotal)}원</div></div><div class="stat-card"><div class="stat-label">사용금</div><div class="stat-val" style="color:var(--accent);">-${fmtMoney(data.creditUsedTotal)}원</div></div>`;document.getElementById("channelStats").innerHTML=CHANNELS.map((ch)=>`<div class="channel-card"><span>${CHANNEL_LABELS[ch]}</span><span>${data.scoped.filter((r)=>r.channel===ch).length}건</span></div>`).join("");const ts=dateStrFromOffset(0);document.getElementById("summaryDetailBody").innerHTML=data.dailyItems.map((r)=>`<tr class="${r.dStr===ts?"is-today-row":""}"><td class="${isRedDate(r.dStr)?"red-txt":""}">${relativeDayPrefix(r.dStr)}${formatKoreanFullDate(r.dStr)}</td><td>${r.nCnt||"-"}</td><td>${r.cCnt||"-"}</td><td>${r.tCnt||"-"}</td><td>${r.dCnt||"-"}</td><td>${r.cnt?r.cnt+"건":"-"}</td><td>${r.dPax?r.dPax+"명":"-"}</td><td>${r.vCnt||"-"}</td><td>${r.cnlCnt||"-"}</td><td>${r.nsCnt||"-"}</td><td>${r.dDuck?r.dDuck:"-"}</td><td class="right">${r.dDep?fmtMoney(r.dDep)+"원":"-"}</td><td class="right">${r.dCharged?fmtMoney(r.dCharged)+"원":"-"}</td><td class="right">${r.dUsed?fmtMoney(r.dUsed)+"원":"-"}</td></tr>`).join("")+`<tr class="sum-total-row"><td>합계 (${data.totalLabel})</td><td>${data.sumByCh["네이버"]}</td><td>${data.sumByCh["캐치테이블"]}</td><td>${data.sumByCh["전화"]}</td><td>${data.sumByCh["직접기입"]}</td><td>${data.sumCnt}건</td><td>${data.sumPax}명</td><td>${data.sumVisited}</td><td>${data.sumCancelled}</td><td>${data.sumNoshow}</td><td>${data.sumDuck}</td><td class="right">${fmtMoney(data.sumDep)}원</td><td class="right">${fmtMoney(data.creditChargedTotal)}원</td><td class="right">${fmtMoney(data.creditUsedTotal)}원</td></tr>`;}
+    function drawSummary(){syncRoleUI();syncBranch();document.getElementById("summaryBranch").textContent=state.branch;syncSummaryPickerVisibility();const data=getSummaryRowsData();document.getElementById("summaryRangeText").textContent=data.label;document.getElementById("statsGrid").innerHTML=`<div class="stat-card"><div class="stat-label">총 예약건수</div><div class="stat-val">${data.totalCount}건</div></div><div class="stat-card"><div class="stat-label">총 예약인원수</div><div class="stat-val">${data.totalPax}명</div></div><div class="stat-card"><div class="stat-label">완료</div><div class="stat-val">${data.visitedTotal}건</div></div><div class="stat-card"><div class="stat-label">취소</div><div class="stat-val" style="color:var(--orange);">${data.cancelledTotal}건</div></div><div class="stat-card"><div class="stat-label">노쇼</div><div class="stat-val" style="color:var(--err);">${data.noshowTotal}건</div></div><div class="stat-card"><div class="stat-label">총 예약금</div><div class="stat-val">${fmtMoney(data.totalDeposit)}원</div></div><div class="stat-card"><div class="stat-label">충전금</div><div class="stat-val" style="color:var(--ok);">+${fmtMoney(data.creditChargedTotal)}원</div></div><div class="stat-card"><div class="stat-label">사용금</div><div class="stat-val" style="color:var(--accent);">-${fmtMoney(data.creditUsedTotal)}원</div></div>`;document.getElementById("channelStats").innerHTML=CHANNELS.map((ch)=>`<div class="channel-card"><span>${CHANNEL_LABELS[ch]}</span><span>${data.scoped.filter((r)=>r.channel===ch).length}건</span></div>`).join("");const ts=dateStrFromOffset(0);document.getElementById("summaryDetailBody").innerHTML=data.dailyItems.map((r)=>`<tr class="${r.dStr===ts?"is-today-row":""}"><td class="${isRedDate(r.dStr)?"red-txt":""}">${relativeDayPrefix(r.dStr)}${formatKoreanFullDate(r.dStr)}</td><td>${r.nCnt||"-"}</td><td>${r.cCnt||"-"}</td><td>${r.tCnt||"-"}</td><td>${r.dCnt||"-"}</td><td>${r.cnt?r.cnt+"건":"-"}</td><td>${r.dPax?r.dPax+"명":"-"}</td><td>${r.vCnt||"-"}</td><td>${r.cnlCnt||"-"}</td><td>${r.nsCnt||"-"}</td><td>${r.dDuck?r.dDuck:"-"}</td><td class="right">${r.dDep?fmtMoney(r.dDep)+"원":"-"}</td><td class="right">${r.dCharged?fmtMoney(r.dCharged)+"원":"-"}</td><td class="right">${r.dUsed?fmtMoney(r.dUsed)+"원":"-"}</td></tr>`).join("")+`<tr class="sum-total-row"><td>합계 (${data.totalLabel})</td><td>${data.sumByCh["네이버"]}</td><td>${data.sumByCh["캐치테이블"]}</td><td>${data.sumByCh["전화"]}</td><td>${data.sumByCh["직접기입"]}</td><td>${data.sumCnt}건</td><td>${data.sumPax}명</td><td>${data.sumVisited}</td><td>${data.sumCancelled}</td><td>${data.sumNoshow}</td><td>${data.sumDuck}</td><td class="right">${fmtMoney(data.sumDep)}원</td><td class="right">${fmtMoney(data.creditChargedTotal)}원</td><td class="right">${fmtMoney(data.creditUsedTotal)}원</td></tr>`;}
 
     function inRange(val,minVal,maxVal,unlimited){const lo=Math.max(0,Number(String(minVal??0).replace(/[^\d]/g,"")||0));if(Number(val)<lo)return false;if(unlimited||String(maxVal??"").trim()==="")return true;const hi=Number(String(maxVal).replace(/[^\d]/g,""));return Number.isNaN(hi)?true:Number(val)<=hi;}
     function syncCrmDeleteBtn(){const btn=document.getElementById("crmDeleteSelectedBtn"),count=(state.crmSelectedKeys||[]).length,show=isAdmin()&&count>0;btn.classList.toggle("hidden",!show);if(show)btn.textContent=`선택 삭제 (${count})`;}
@@ -1551,7 +1577,7 @@ rows.sort((a,b)=>{
 return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTypeFilter).filter((r)=>!q||[r.name,r.phone,r.branch,r.memo,r.at].some((v)=>String(v).toLowerCase().includes(q)));}
     function exportCreditCsv(){const rows=getFilteredCreditLedgerRows(),h=["일자","구분","상태","금액","고객명","연락처","지점","메모"],lines=[h.map(escapeCsvCell).join(",")];rows.forEach((r)=>lines.push([(r.at||"").slice(0,10),r.type==="charge"?"충전":"사용",r.cancelled?"취소":"정상",(r.type==="charge"?"+":"-")+r.amount,r.name,r.phone,r.branch,r.type==="charge"?r.memo:""].map(escapeCsvCell).join(",")));const blob=new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`충전금현황_${dateStrFromOffset(0)}.csv`;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);}
     function renderCreditsPage(){keepScroll(drawCreditsPage);}
-    function drawCreditsPage(){syncRoleUI();document.body.dataset.branch=state.branch;const filtered=getFilteredCreditLedgerRows();document.getElementById("creditLedgerBody").innerHTML=filtered.map((r)=>{const ef=r.editedFields||{},mgmt=isAdmin()?`<button type="button" class="btn" style="padding:2px 7px;font-size:11pt;" data-edit-log="${escapeHtml(r.key)}" data-log-id="${escapeHtml(r.logId)}">수정</button> <button type="button" class="btn btn-danger-outline" style="padding:2px 7px;font-size:11pt;" data-cancel-log="${escapeHtml(r.key)}" data-log-id="${escapeHtml(r.logId)}">${r.cancelled?"복원":"취소"}</button>`:`<span style="font-size:10pt;color:var(--muted);">관리자 전용</span>`;return`<tr class="${r.cancelled?"log-cancelled":""}"><td>${escapeHtml((r.at||"").slice(0,10))}${ef.at?`<span class="edited-badge">수정됨</span>`:""}</td><td><strong class="${r.type==="charge"?"log-plus":"log-minus"}">${r.type==="charge"?"충전":"사용"}</strong></td><td class="right"><strong class="${r.type==="charge"?"log-plus":"log-minus"}">${r.type==="charge"?"+":"-"}${fmtMoney(r.amount)}원</strong>${ef.amount?`<span class="edited-badge">수정됨</span>`:""}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.phone)}</td><td>${escapeHtml(r.branch)}${ef.branch?`<span class="edited-badge">수정됨</span>`:""}</td><td>${r.type==="charge"?escapeHtml(r.memo)+(ef.memo?`<span class="edited-badge">수정됨</span>`:""):"-"}</td><td>${mgmt}</td></tr>`;}).join("")||`<tr><td colspan="8" style="color:var(--muted);padding:16px;">이력이 없습니다.</td></tr>`;document.querySelectorAll("#creditLedgerBody [data-edit-log]").forEach((btn)=>btn.addEventListener("click",(e)=>{e.stopPropagation();const rowData=filtered.find((x)=>x.key===btn.dataset.editLog&&x.logId===btn.dataset.logId);if(rowData)openEditCreditLogPopover(btn,btn.dataset.editLog,btn.dataset.logId,rowData);}));document.querySelectorAll("#creditLedgerBody [data-cancel-log]").forEach((btn)=>btn.addEventListener("click",async()=>{if(!isAdmin())return;const entry=getCreditEntry(btn.dataset.cancelLog),target=(entry.logs||[]).find((x)=>x.id===btn.dataset.logId);if(!target)return;target.cancelled=!target.cancelled;recalculateCreditBalance(btn.dataset.cancelLog);if(sb)await sb.from("credit_logs").update({cancelled:target.cancelled}).eq("id",target.id);await recordHistory("충전금",target.cancelled?"취소":"복구",`${target.name||""} ${fmtMoney(target.amount)}원 ${target.cancelled?"취소":"복구"}`,target.branch);saveState();renderCreditsPage();renderCRM();}));}
+    function drawCreditsPage(){syncRoleUI();syncBranch();const filtered=getFilteredCreditLedgerRows();document.getElementById("creditLedgerBody").innerHTML=filtered.map((r)=>{const ef=r.editedFields||{},mgmt=isAdmin()?`<button type="button" class="btn" style="padding:2px 7px;font-size:11pt;" data-edit-log="${escapeHtml(r.key)}" data-log-id="${escapeHtml(r.logId)}">수정</button> <button type="button" class="btn btn-danger-outline" style="padding:2px 7px;font-size:11pt;" data-cancel-log="${escapeHtml(r.key)}" data-log-id="${escapeHtml(r.logId)}">${r.cancelled?"복원":"취소"}</button>`:`<span style="font-size:10pt;color:var(--muted);">관리자 전용</span>`;return`<tr class="${r.cancelled?"log-cancelled":""}"><td>${escapeHtml((r.at||"").slice(0,10))}${ef.at?`<span class="edited-badge">수정됨</span>`:""}</td><td><strong class="${r.type==="charge"?"log-plus":"log-minus"}">${r.type==="charge"?"충전":"사용"}</strong></td><td class="right"><strong class="${r.type==="charge"?"log-plus":"log-minus"}">${r.type==="charge"?"+":"-"}${fmtMoney(r.amount)}원</strong>${ef.amount?`<span class="edited-badge">수정됨</span>`:""}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.phone)}</td><td>${escapeHtml(r.branch)}${ef.branch?`<span class="edited-badge">수정됨</span>`:""}</td><td>${r.type==="charge"?escapeHtml(r.memo)+(ef.memo?`<span class="edited-badge">수정됨</span>`:""):"-"}</td><td>${mgmt}</td></tr>`;}).join("")||`<tr><td colspan="8" style="color:var(--muted);padding:16px;">이력이 없습니다.</td></tr>`;document.querySelectorAll("#creditLedgerBody [data-edit-log]").forEach((btn)=>btn.addEventListener("click",(e)=>{e.stopPropagation();const rowData=filtered.find((x)=>x.key===btn.dataset.editLog&&x.logId===btn.dataset.logId);if(rowData)openEditCreditLogPopover(btn,btn.dataset.editLog,btn.dataset.logId,rowData);}));document.querySelectorAll("#creditLedgerBody [data-cancel-log]").forEach((btn)=>btn.addEventListener("click",async()=>{if(!isAdmin())return;const entry=getCreditEntry(btn.dataset.cancelLog),target=(entry.logs||[]).find((x)=>x.id===btn.dataset.logId);if(!target)return;target.cancelled=!target.cancelled;recalculateCreditBalance(btn.dataset.cancelLog);if(sb)await sb.from("credit_logs").update({cancelled:target.cancelled}).eq("id",target.id);await recordHistory("충전금",target.cancelled?"취소":"복구",`${target.name||""} ${fmtMoney(target.amount)}원 ${target.cancelled?"취소":"복구"}`,target.branch);saveState();renderCreditsPage();renderCRM();}));}
 
     function getFilteredHistoryRows(){const q=(state.historySearch||"").trim().toLowerCase();const rows=(state.auditLogs||[]).filter((h)=>state.historyActionFilter==="all"||h.action===state.historyActionFilter).filter((h)=>state.historyTargetFilter==="all"||h.target===state.historyTargetFilter).filter((h)=>!q||[h.at,h.actor,h.role,h.branch,h.target,h.action,h.detail].some((v)=>String(v).toLowerCase().includes(q)));return state.historySortOrder==="asc"?[...rows].reverse():rows;}
     function renderHistory(){keepScroll(drawHistory);}
@@ -1664,7 +1690,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     {
       const box=document.getElementById("catchFillBackdrop"),out=document.getElementById("catchFillResult"),sampleBtn=document.getElementById("catchFillSample");
       const ERRORS={login:"캐치테이블 로그인이 필요합니다. 열린 화면에서 로그인한 뒤 다시 눌러주세요.",layout:"캐치테이블 화면에서 예약 표를 읽지 못해 중단했습니다. 아래 '화면 구조 저장' 파일과 이 글을 보내주세요.",store:"캐치테이블에서 지점 이름을 찾지 못했습니다. 아래 '화면 구조 저장' 파일을 보내주세요.",busy:"이미 읽는 중입니다. 잠시만 기다려 주세요.",reload:"대시보드를 새로고침(Ctrl+F5)한 뒤 다시 눌러주세요.",closed:"캐치테이블 화면이 닫혀 중단했습니다. 다시 눌러주세요.",timeout:"응답이 없습니다. 대시보드를 새로고침한 뒤 다시 눌러주세요."};
-      const tried={};let running=false,unseen=false,samples=[],seq=0,onPage=()=>{};
+      const tried={};let quiet=false,lastError=null,running=false,unseen=false,samples=[],seq=0,onPage=()=>{};
       window.addEventListener("message",(e)=>{if(e.source===window&&e.origin===location.origin&&e.data?.type==="catch-fill-page"&&e.data.page)onPage(e.data.page);});
       const ask=(plan,got)=>new Promise((done)=>{
         const id=++seq;let timer;
@@ -1672,7 +1698,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         const alive=()=>{clearTimeout(timer);timer=setTimeout(()=>stop({error:"timeout"}),90000);}; // 90초 동안 아무 소식이 없을 때만 중단
         const on=(e)=>{if(e.source===window&&e.origin===location.origin&&e.data?.type==="catch-fill-result"&&e.data.id===id)stop(e.data.result);};
         onPage=(p)=>{alive();got(p);};alive();
-        window.addEventListener("message",on);window.postMessage({type:"catch-fill-request",id,plan},location.origin);
+        window.addEventListener("message",on);window.postMessage({type:"catch-fill-request",id,plan,quiet},location.origin);
       });
       const names=(list)=>list.slice(0,6).map((r)=>r.name).join(", ")+(list.length>6?` 외 ${list.length-6}명`:"");
       async function run(){
@@ -1681,7 +1707,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
           total=plan.reduce((n,p)=>n+p.dates.length,0);let done=0;
           const show=()=>{out.textContent=`${label} ${done}/${total}\n이 창을 닫고 대시보드에서 다른 일을 하셔도 됩니다. 캐치테이블 화면은 잠시 만지지 말아 주세요.`;};show();
           const r=await ask(plan,(p)=>{done++;const i=pages.findIndex((x)=>x.branch===p.branch&&x.date===p.date);if(i<0)pages.push(p);else pages[i]=p;samples.push(...(p.samples||[]));show();});
-          failed.push(...(r.failed||[]));samples.push(...(r.samples||[]),...(r.failed||[]).flatMap((f)=>f.samples||[]));if(r.error)error=r.error;
+          failed.push(...(r.failed||[]));samples.push(...(r.samples||[]),...(r.failed||[]).flatMap((f)=>f.samples||[]));if(r.error)lastError=error=r.error;
         };
         const settle=async()=>{while(isUserEditing())await new Promise((r)=>setTimeout(r,1000));const a=applyCatchPages(pages);["lost","unread","cancelled","unsure"].forEach((k)=>{a[k]=a[k].filter((x)=>x.date>=from);});return a;}; // 지난 예약은 결과에 적지 않음. 표에 입력 중이면 끝난 뒤에 채움
         const first=BRANCHES.map((branch)=>({branch,dates:[...new Set(state.reservations.filter((r)=>r.branch===branch&&isCatchRecord(r)&&r.date>=from).map((r)=>r.date))].sort()})).filter((p)=>p.dates.length);
@@ -1709,16 +1735,21 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
           ...pages.filter((p)=>p.why).slice(0,3).map((p)=>`(확인용) ${p.branch} ${p.date?.slice(5)} ${p.why}`),`걸린 시간 ${Math.round((Date.now()-began)/1000)}초`];
         return lines.filter((x)=>x||x==="").join("\n").replace(/\n{3,}/g,"\n\n");
       }
-      const btn=document.getElementById("catchFillBtn"),setUnseen=(v)=>{unseen=v;btn.textContent=v?"캐치테이블 결과 보기":"캐치테이블 채우기";};
+      const btn=document.getElementById("catchFillBtn"),setUnseen=(v)=>{unseen=v;btn.classList.toggle("has-note",v);btn.querySelector(".fill-label").textContent=v?"캐치테이블 결과":"캐치테이블 채우기";};
       btn.addEventListener("click",async()=>{
-        if(isViewer())return;box.classList.remove("hidden");if(running)return;
+        if(!isOperator())return;box.classList.remove("hidden");if(running)return;
         if(unseen){setUnseen(false);return;} // 창을 닫은 사이 끝난 결과를 먼저 보여줌
         sampleBtn.classList.add("hidden");
         if(!(Number(document.documentElement.dataset.catchHelper)>=1.6)){out.textContent="크롬 확장 프로그램 '채우기 도우미' 1.6이 필요합니다. 새 버전으로 바꾼 뒤 대시보드를 새로고침(Ctrl+F5)해 주세요.";return;}
-        running=true;let text;try{text=await run();}catch(e){console.error(e);text="채우지 못했습니다. 다시 눌러주세요.";}
-        running=false;out.textContent=text;samples=[...new Set(samples)].slice(0,8);sampleBtn.classList.toggle("hidden",!samples.length);
-        if(box.classList.contains("hidden")){setUnseen(true);toast("캐치테이블 채우기가 끝났습니다. '캐치테이블 결과 보기'를 눌러 확인하세요.");}
+        await start(false);
       });
+      async function start(auto){
+        running=true;quiet=auto;lastError=null;btn.classList.add("working");let text;try{text=await run();}catch(e){console.error(e);lastError="failed";text="채우지 못했습니다. 다시 눌러주세요.";}
+        running=false;btn.classList.remove("working");if(auto)text=`${autoFillNote().trim()}\n\n${lastError==="login"?"캐치테이블 로그인이 풀려 있어 채우지 못했습니다. 로그인한 뒤 버튼을 다시 눌러주세요.":text}`;out.textContent=text;samples=[...new Set(samples)].slice(0,8);sampleBtn.classList.toggle("hidden",!samples.length);
+        if(box.classList.contains("hidden")&&(!auto||lastError)){setUnseen(true);if(!auto)toast("캐치테이블 채우기가 끝났습니다. 버튼을 다시 누르면 결과가 보입니다.");}
+        return lastError;
+      }
+      autoFillers.catch=()=>running?"busy":start(true);
       sampleBtn.addEventListener("click",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([samples.join("\n\n")],{type:"text/plain;charset=utf-8"}));a.download="캐치테이블_화면구조.txt";a.click();URL.revokeObjectURL(a.href);});
       document.getElementById("catchFillClose").addEventListener("click",()=>box.classList.add("hidden"));
       box.addEventListener("keydown",(e)=>{if(e.key==="Escape")box.classList.add("hidden");});
@@ -1728,7 +1759,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
       const close=()=>{box.classList.add("hidden");input.value="";};
       const summary=(r)=>[`목록 ${r.read}건 중 ${r.filled}건을 채웠습니다.`,r.already&&`이미 채워진 예약 ${r.already}건`,r.missing&&`대시보드에 없는 예약 ${r.missing}건`,r.mismatch&&`이름이 맞지 않아 건너뛴 예약 ${r.mismatch}건`,r.coupon&&`쿠폰(음료) 표시 ${r.coupon}건`,r.visitor&&`방문자 추가 ${r.visitor}건`].filter(Boolean).join("\n");
       const HELPER_ERRORS={"no-biz":"네이버 예약자관리 화면을 지점마다 한 번씩 연 뒤 다시 눌러주세요.",login:"네이버 로그인이 필요합니다. 열린 화면에서 로그인한 뒤 다시 눌러주세요.",masked:"번호가 가려져 있습니다. 열린 네이버 화면 위쪽에서 개인정보 조회를 켠 뒤 다시 눌러주세요.",empty:"네이버 목록을 읽지 못했습니다. 위 방법으로 직접 붙여넣어 주세요.",busy:"이미 읽는 중입니다. 잠시만 기다려 주세요.",reload:"대시보드를 새로고침(Ctrl+F5)한 뒤 다시 눌러주세요.",closed:"네이버 화면이 닫혀 중단했습니다. 다시 눌러주세요.",timeout:"응답이 없습니다. 대시보드를 새로고침한 뒤 다시 눌러주세요."};
-      let helperTimer=null,samples=[];
+      let helperTimer=null,samples=[],ended=null,unseen=false;const btn=document.getElementById("naverFillBtn"),setUnseen=(v)=>{unseen=v;btn.classList.toggle("has-note",v);btn.querySelector(".fill-label").textContent=v?"네이버 결과":"네이버 채우기";};
       document.getElementById("naverFillSample").addEventListener("click",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([samples.join("\n\n")],{type:"text/plain;charset=utf-8"}));a.download="네이버_화면구조.txt";a.click();URL.revokeObjectURL(a.href);});
       const finish=(result)=>{
         if(!helperTimer)return;clearTimeout(helperTimer);
@@ -1736,24 +1767,35 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
         helperTimer=null;
         const pages=Array.isArray(result?.pages)?result.pages:[],lines=[];
         if(pages.length){lines.push(summary(applyNaverList(pages.map((p)=>String(p.text||"")).join("\n"),pages.flatMap((p)=>p.coupons||[]))));if(pages.some((p)=>!Array.isArray(p.coupons)))lines.push("쿠폰을 읽으려면 크롬 확장 프로그램을 새 버전으로 바꿔주세요.");samples=pages.flatMap((p)=>p.samples||[]);document.getElementById("naverFillSample").classList.toggle("hidden",!samples.length);const short=pages.reduce((n,p)=>n+Math.max(0,(p.total||0)-(p.count||0)),0);if(short)lines.push(`네이버 목록에서 ${short}건은 읽지 못했습니다. 다시 눌러주세요.`);}
-        if(result?.error)lines.push(HELPER_ERRORS[result.error]||"네이버 목록을 읽지 못했습니다. 위 방법으로 직접 붙여넣어 주세요.");
+        if(result?.error&&!(ended&&["login","masked"].includes(result.error)))lines.push(HELPER_ERRORS[result.error]||"네이버 목록을 읽지 못했습니다. 위 방법으로 직접 붙여넣어 주세요.");
         if(result?.branches&&result.branches<BRANCHES.length)lines.push(`지점 ${BRANCHES.length}곳 중 ${result.branches}곳만 읽었습니다. 빠진 지점의 네이버 예약자관리 화면을 한 번 열어주세요.`);
         if(result?.shown)lines.push("뒤쪽에서 다 읽지 못해 네이버 화면을 잠시 띄웠습니다.");
+        btn.classList.remove("working");
+        if(ended){ // 자동으로 채운 경우
+          const error=result?.error||null;if(error==="login")lines.push("네이버 로그인이 풀려 있습니다. 로그인한 뒤 버튼을 다시 눌러주세요.");else if(error==="masked")lines.push("네이버에서 개인정보 조회가 꺼져 있습니다. 버튼을 다시 누르면 화면이 열립니다.");
+          out.textContent=`${autoFillNote().trim()}\n\n${lines.join("\n")}`;if(error&&box.classList.contains("hidden"))setUnseen(true);const done=ended;ended=null;done(error);return;
+        }
         out.textContent=lines.join("\n");
         if(box.classList.contains("hidden"))toast(lines.join(" "),Boolean(result?.error));
       };
       window.addEventListener("message",(e)=>{if(e.source===window&&e.origin===location.origin&&e.data?.type==="naver-fill-result")finish(e.data.result);});
       document.getElementById("naverFillBtn").addEventListener("click",()=>{
-        if(isViewer())return;input.value="";box.classList.remove("hidden");
+        if(!isOperator())return;input.value="";box.classList.remove("hidden");
         if(helperTimer)return;
+        if(unseen){setUnseen(false);return;}
         out.textContent="";
         if(!document.documentElement.dataset.naverHelper){input.focus();return;}
-        // 도우미(크롬 확장 프로그램)가 있으면 목록을 자동으로 읽음
+        start(false);
+      });
+      // 도우미(크롬 확장 프로그램)가 있으면 목록을 자동으로 읽음
+      function start(quiet){
+        btn.classList.add("working");
         const last=state.reservations.filter((r)=>r.attendanceStatus!=="cancelled"&&needsNaverContact(r)).reduce((d,r)=>r.date>d?r.date:d,dateStrFromOffset(0));
         out.textContent="네이버 목록을 읽는 중입니다. 이 창을 닫고 다른 일을 하셔도 됩니다.";
         helperTimer=setTimeout(()=>finish({error:"timeout"}),290000);
-        window.postMessage({type:"naver-fill-request",days:Math.round((parseDateLocal(last)-parseDateLocal(dateStrFromOffset(0)))/86400000)},location.origin);
-      });
+        window.postMessage({type:"naver-fill-request",quiet,days:Math.round((parseDateLocal(last)-parseDateLocal(dateStrFromOffset(0)))/86400000)},location.origin);
+      }
+      autoFillers.naver=()=>helperTimer?"busy":new Promise((done)=>{ended=done;start(true);});
       document.getElementById("naverFillClose").addEventListener("click",close);
       box.addEventListener("keydown",(e)=>{if(e.key==="Escape")close();});
       input.addEventListener("input",()=>{
@@ -1831,7 +1873,6 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
     document.getElementById("historySortOrder").addEventListener("change",(e)=>{state.historySortOrder=e.target.value;renderHistory();});
     document.getElementById("exportHistoryCsvBtn").addEventListener("click",exportHistoryCsv);
     document.getElementById("resetSavedBtn").addEventListener("click",()=>{if(sb){if(isAdmin()&&confirm("이 PC에 저장된 화면 정보를 지우고 서버에서 다시 불러올까요?")){localStorage.removeItem(STORAGE_KEY);location.reload();}return;}if(isAdmin()&&confirm("샘플로 초기화할까요?")){localStorage.removeItem(STORAGE_KEY);seedData();saveState();renderSummary();}});
-    document.getElementById("simCallBtn").addEventListener("click",()=>{setInputMode("phone");document.getElementById("quickBar").classList.add("ringing");setQDate(dateStrFromOffset(1));qPhoneEl.value="010-5512-9081";checkPhoneCandidates(qPhoneEl.value);qMemoEl.value="[AI요약] 내일 19시 4명 룸 요청";autoResize(qMemoEl,32);toast("수신 시뮬레이션 완료");});
     document.getElementById("qAddBtn").addEventListener("click",async()=>{if(isViewer())return;const pr=qPhoneEl.value.trim(),ch=state.inputMode==="phone"?"전화":"직접기입",chk=validateKoreanPhone(pr,ch);if(!chk.ok){toast(chk.reason,true);return;}const ad=Math.max(0,Number(document.getElementById("qAdults").value||0)),kd=Math.max(0,Number(document.getElementById("qKids").value||0)),nid="r_"+Date.now(),rName=qNameEl.value.trim()||"미입력",rDate=state.qDate||dateStrFromOffset(0);state.reservations.push({id:nid,branch:state.branch,date:rDate,time:state.qTime,pax:ad+kd,kids:kd,room:state.qRoom,duck:roundDuck(state.qDuck),name:rName,phone:formatPhoneHyphen(pr)||"-",menu:document.getElementById("qMenu").value.trim(),memo:qMemoEl.value.trim(),deposit:parseMoney(qDepEl.value),paymentStatus:"unpaid",channel:ch,externalSource:state.inputMode==="phone"?"phone":"manual",externalId:nid,createdBy:state.currentUser||"미지정",updatedBy:state.currentUser||"미지정",updatedAt:new Date().toISOString(),deletedAt:null,customFields:{},etc:"",indicator:"",attendanceStatus:"confirmed"});recordHistory("예약","생성",`${rName} (${rDate} ${state.qTime}, ${ad+kd}명, ${ch})`);saveState();closePopovers();renderDashboard();clearQuickInputs();setQDate(dateStrFromOffset(0));toast("예약 등록됨");});
 
     loadUsers(); setQDate(dateStrFromOffset(0)); initSummaryPickers();
@@ -2029,6 +2070,7 @@ return rows.filter((r)=>state.creditTypeFilter==="all"||r.type===state.creditTyp
       renderDashboard();
       subscribeRealtimeUpdates();
       startAutoRefresh();
+      setInterval(autoFill,30000);
       if(!sb)toast("안내: SUPABASE_URL/KEY 미입력 상태(로컬 캐시 동작)",true);
       try{const s=JSON.parse(sessionStorage.getItem(SESSION_KEY)||"null"),u=s&&users.find((x)=>x.id===s.id);if(u)applySession(u);else openLoginModal();}catch(e){openLoginModal();}
     });

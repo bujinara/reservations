@@ -1,4 +1,4 @@
-// 대시보드에서 버튼을 눌렀을 때만 네이버 예약자관리 목록을 열어 읽는다.
+// 대시보드에서 버튼을 누르거나 정해진 시각이 되었을 때만 네이버 예약자관리 목록을 열어 읽는다.
 // 읽은 내용은 저장하지 않고 대시보드로 넘긴다. 저장하는 것은 지점 번호뿐이다.
 importScripts("catch.js"); // 캐치테이블
 const LIST = "https://partner.booking.naver.com/bizes/";
@@ -21,11 +21,13 @@ chrome.tabs.onUpdated.addListener((_id, _change, tab) => {
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   // 뒤쪽 탭은 크롬이 시계를 1초 단위로 늦추므로, 기다리는 시간은 여기서 재어 준다.
   if (msg?.type === "sleep") { setTimeout(() => reply(true), Math.min(2000, Number(msg.ms) || 0)); return true; }
+  // 자동 채우기를 위해 크롬이 메모리를 아끼려고 대시보드 탭을 끄지 않게 한다.
+  if (msg?.type === "hello" && sender.tab) { chrome.tabs.update(sender.tab.id, { autoDiscardable: false }).catch(() => {}); return; }
   if (!["read", "read-catch"].includes(msg?.type) || !sender.tab) return;
   if (running) { reply({ error: "busy" }); return; }
   running = true;
   const alive = setInterval(() => chrome.runtime.getPlatformInfo(), 20000); // 읽는 동안 크롬이 도우미를 재우지 않게 함
-  (msg.type === "read" ? readAll(sender.tab, msg.days) : readCatch(sender.tab, msg.plan)).catch((e) => ({ error: "failed", detail: String(e?.message || e) })).then((r) => { running = false; clearInterval(alive); reply(r); });
+  (msg.type === "read" ? readAll(sender.tab, msg.days, msg.quiet) : readCatch(sender.tab, msg.plan, msg.quiet)).catch((e) => ({ error: "failed", detail: String(e?.message || e) })).then((r) => { running = false; clearInterval(alive); reply(r); });
   return true;
 });
 
@@ -35,14 +37,15 @@ function listUrl(biz, index) {
   return `${LIST}${biz}/booking-list-view?dateDropdownType=MONTH&startDateTime=${day(from)}&endDateTime=${day(from + WINDOW_DAYS - 1)}&dateFilter=USEDATE&searchValueCode=USER_NAME`;
 }
 
-async function readAll(home, days) {
+// quiet: 정해진 시각에 저절로 읽는 경우. 직원이 쓰는 화면을 가리지 않게 어떤 탭도 앞으로 띄우지 않는다.
+async function readAll(home, days, quiet) {
   const { bizIds = [] } = await chrome.storage.local.get("bizIds");
   if (!bizIds.length) return { error: "no-biz" };
   const windows = Math.min(MAX_WINDOWS, Math.floor(Math.max(0, days) / WINDOW_DAYS) + 1), pages = [];
   const { maskedTab } = await chrome.storage.session.get("maskedTab");
-  let tab = maskedTab && (await chrome.tabs.get(maskedTab).catch(() => null)), reuse = Boolean(tab?.url?.startsWith(LIST)), shown = false;
+  let tab = maskedTab && (await chrome.tabs.get(maskedTab).catch(() => null)), reuse = !quiet && Boolean(tab?.url?.startsWith(LIST)), shown = false;
   if (!reuse) tab = null;
-  await chrome.storage.session.remove("maskedTab");
+  if (!quiet) await chrome.storage.session.remove("maskedTab");
   const reuseBiz = reuse && tab.url.slice(LIST.length).match(/^\d+/)[0];
   const order = reuse ? [reuseBiz, ...bizIds.filter((b) => b !== reuseBiz)] : bizIds;
   for (const biz of order) {
@@ -54,12 +57,13 @@ async function readAll(home, days) {
       else tab = await chrome.tabs.create({ url, active: false, windowId: home.windowId, index: home.index + 1 });
       let page = await readTab(tab.id);
       // 뒤쪽 탭에서 끝까지 읽지 못했을 때만 앞에 띄워 다시 읽는다.
-      if (!shown && (page.error === "empty" || page.total > page.count)) {
+      if (!shown && !quiet && (page.error === "empty" || page.total > page.count)) {
         shown = true;
         await chrome.tabs.update(tab.id, { active: true });
         page = await readTab(tab.id);
       }
       if (page.error) {
+        if (quiet) { await chrome.tabs.remove(tab.id).catch(() => {}); return { error: page.error, pages }; }
         if (page.error !== "closed") await chrome.tabs.update(tab.id, { active: true }).catch(() => {});
         // 로그인이나 개인정보 조회는 사람이 직접 해야 하므로 탭을 열어 둔다.
         if (page.error === "masked") await chrome.storage.session.set({ maskedTab: tab.id });
